@@ -1,0 +1,461 @@
+{
+ "$schema": "./handoff.schema.json",
+ "schemaVersion": "1.5.0",
+ "productId": "citymeter-park",
+ "productVersion": "0.1.0",
+ "updatedOn": "2026-12-25",
+ "documentType": "implementation-plan",
+ "architecture": {
+  "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 with openpyxl for the data build",
+  "commands": {
+   "test": "node --test tests/*.test.js",
+   "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+   "build:data": "python3 -I scripts/build-data.py --help",
+   "check:lds": "node scripts/check-lds-parity.mjs",
+   "handoff:manifest": "node scripts/build-handoff.mjs",
+   "handoff:bundle": "node scripts/build-handoff.mjs --zip dist/CityMETER-Park-Developer-Handoff.zip",
+   "verify:live": "node scripts/verify-live.mjs"
+  },
+  "libraries": {
+   "maplibre": "MapLibre GL JS 5.6.2 (unpkg, pinned by the shell; js/shell/maplibre-guard.js)",
+   "earcut": "js/vendor/earcut.js (ISC)",
+   "tiles": "OpenFreeMap planet (OpenMapTiles schema)"
+  },
+  "modules": {
+   "js/app.js": "orchestration: one committed selection, row scopes, focus modes, map set-up, URL, optional files (PARTIAL)",
+   "js/model.js": "vocabulary, decoding of data/parks.json, statuses, point kinds, row.total, filters, summaries, pin size",
+   "js/areas.js": "the province index, summaries per province, frames, bounds",
+   "js/area-insight.js": "first finding: the leading province, its share, ties, the next province",
+   "js/profile-model.js": "view models: overview, province, listing; list order with a part under its parent",
+   "js/panel.js": "reading-panel views as HTML strings: headline pair, reasons, ranking, types, listing detail; one provenance line per view",
+   "js/charts.js": "chart tray: provinces and the type matrix",
+   "js/chart-model.js": "chart models (totals add a listing once)",
+   "js/map-layers.js": "province choropleth, EVID-05 states, labels",
+   "js/scales.js": "LDS count scale, the 41-sample rank ramp, legend",
+   "js/cues.js": "the ten LDS series shapes; the open variant",
+   "js/pins.js": "one symbol per listing with a point; filled or open by point kind; HTML pins at detail zoom",
+   "js/labels.js": "names near the middle of the view; hover card",
+   "js/massing.js": "city and focus massing tiers from OpenStreetMap buildings",
+   "js/building-choice.js": "building source choice of the kind (OpenStreetMap first); no CityMETER units are loaded here",
+   "js/ask.js": "outbound actions: Google Search, Maps, Street View at a reference point",
+   "js/breadcrumb.js": "ประเทศไทย › จังหวัด through the shell; production links without a dataset",
+   "js/trend-view.js": "area context: children aged 0–14 and their share, from the population pack",
+   "js/lang.js": "registers the data's own names and words for the English page",
+   "js/lang-en.js": "the English dictionary (exact, contexts, patterns)",
+   "js/navigation.js": "titles, the pictogram contract, the shell navigation",
+   "js/shell/": "citymeter-shell 0.7.7 — shared bytes (camera, map style, MapLibre guard, terrain, trend, url, i18n, header, launch); never edited here"
+  },
+  "data": [
+   "data/parks.json",
+   "data/provinces.geojson",
+   "data/build-report.json",
+   "../administrativearea/data/trend/population-pack/<CODE>.json (read by relative URL, not in this repository)"
+  ]
+ },
+ "selection": {
+  "filterFields": [
+   "search",
+   "cohort",
+   "group",
+   "reason",
+   "province"
+  ],
+  "queryFields": [
+   "areas",
+   "view",
+   "park",
+   "view3d",
+   "t"
+  ],
+  "sharedGrammar": "d · at · e · f.* · focus · view · v3d · t · lang (js/shell/url.js)",
+  "rowScopes": {
+   "scopeRows": "rows after search · status (cohort) · type (group) · reason, before any province selection or focus: the comparison base of the first finding, the choropleth, the charts and every rank",
+   "baseRows": "scopeRows narrowed by the selected จังหวัด",
+   "rows": "baseRows narrowed by the province focus: pins with detail, the table (a listing panel shows its own row)",
+   "registerRows": "rows after search · type only, every status: the two numbers of the headline never follow the status or reason filter"
+  },
+  "panelActions": [
+   "select-area",
+   "select-park",
+   "filter-group",
+   "filter-reason",
+   "set-cohort",
+   "clear-filter",
+   "explore-top",
+   "clear-focus",
+   "leave-area",
+   "back",
+   "open-charts",
+   "open-table",
+   "crumb-country",
+   "crumb-province",
+   "crumb-expand"
+  ]
+ },
+ "tasks": [
+  {
+   "id": "T1",
+   "title": "Bind the research master export by its SHA-256 and read its tabs",
+   "dependsOn": [],
+   "files": [
+    "scripts/build-data.py",
+    "scripts/dataset.json"
+   ],
+   "acceptanceCriteria": [
+    "the build stops when the export is not the one of the receipt",
+    "2,227 rows of 02_PARKS, one record id each"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T2",
+   "title": "Province frames from the family (CityMETER · Commercial District)",
+   "dependsOn": [],
+   "files": [
+    "data/provinces.geojson",
+    "scripts/build-data.py"
+   ],
+   "acceptanceCriteria": [
+    "77 provinces by production code",
+    "every row matched by the exact Thai name of its declared province"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T3",
+   "title": "The count rule as a status, read from the columns and from the register's own count view",
+   "dependsOn": [
+    "T1"
+   ],
+   "files": [
+    "scripts/build-data.py",
+    "scripts/dataset.json",
+    "tests/data.test.js"
+   ],
+   "acceptanceCriteria": [
+    "31 ids by columns = the count view",
+    "every other row has a reason; the reasons agree with the decision table"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T4",
+   "title": "Show every listing by default, with its status and reason as filters",
+   "dependsOn": [
+    "T3"
+   ],
+   "files": [
+    "js/model.js",
+    "js/app.js",
+    "js/panel.js",
+    "index.html",
+    "tests/ruling.test.js"
+   ],
+   "acceptanceCriteria": [
+    "default status “ทุกรายการ”",
+    "the headline gives both numbers",
+    "nothing reads as a number of parks in Thailand"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T5",
+   "title": "Area totals add a listing once; parts and second listings stay visible under their parent",
+   "dependsOn": [
+    "T3"
+   ],
+   "files": [
+    "scripts/dataset.json",
+    "js/areas.js",
+    "js/area-insight.js",
+    "js/profile-model.js",
+    "js/chart-model.js",
+    "js/map-layers.js"
+   ],
+   "acceptanceCriteria": [
+    "2,107 in the totals, 120 listed beside them",
+    "a link by record id only"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T6",
+   "title": "Two kinds of point: reference point and position not verified",
+   "dependsOn": [
+    "T1",
+    "T2"
+   ],
+   "files": [
+    "scripts/build-data.py",
+    "js/pins.js",
+    "js/labels.js",
+    "js/cues.js",
+    "js/panel.js"
+   ],
+   "acceptanceCriteria": [
+    "12 reference points, 1,297 positions not verified, each inside its province",
+    "the open mark and its label; no Street View at a position that is not verified",
+    "points left out are reported with the reason"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T7",
+   "title": "Province choropleth with the 41-sample ramp and EVID-05 states",
+   "dependsOn": [
+    "T5"
+   ],
+   "files": [
+    "js/map-layers.js",
+    "js/scales.js",
+    "tests/scales.test.js",
+    "tests/insight.test.js"
+   ],
+   "acceptanceCriteria": [
+    "all 41 samples by rank",
+    "measured zero outlined, no data hatched"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T8",
+   "title": "English page",
+   "dependsOn": [
+    "T4"
+   ],
+   "files": [
+    "js/lang.js",
+    "js/lang-en.js",
+    "index.html"
+   ],
+   "acceptanceCriteria": [
+    "window.__citymeterI18n.missing is empty on every view walked",
+    "names stay as their sources write them"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T9",
+   "title": "Area context: children aged 0–14",
+   "dependsOn": [],
+   "files": [
+    "js/trend-view.js",
+    "tests/trend-view.test.js",
+    "tests/fixtures/population-context-BKK.json"
+   ],
+   "acceptanceCriteria": [
+    "read by relative URL from Administrative Area",
+    "headed as the area's context; the source in the one provenance line"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T10",
+   "title": "Documents, handoff JSON and local verification",
+   "dependsOn": [
+    "T4",
+    "T5",
+    "T6",
+    "T8",
+    "T9"
+   ],
+   "files": [
+    "AGENTS.md",
+    "DATA_METHOD.md",
+    "PRODUCT_STATEMENT.md",
+    "README.md",
+    "llms.txt",
+    "design-intent.json",
+    "handoff/"
+   ],
+   "acceptanceCriteria": [
+    "npm test passes",
+    "the hub checker passes its ten checks",
+    "four local renders without an error of the page"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "T11",
+   "title": "Publish and verify the live page",
+   "dependsOn": [
+    "T10"
+   ],
+   "files": [
+    "handoff/VERIFICATION.md",
+    "scripts/verify-live.mjs"
+   ],
+   "acceptanceCriteria": [
+    "the owner approves the publication of a register whose rows are marked research-only",
+    "npm run verify:live: every file byte-equal to the commit",
+    "a walk of the live page in Thai and English, desktop and phone"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "T12",
+   "title": "Family sync: Park in the family menu, the hub page and the Pages site",
+   "dependsOn": [
+    "T11"
+   ],
+   "files": [
+    "js/shell/datasets.js (every repository at once)"
+   ],
+   "acceptanceCriteria": [
+    "the menu of every page equals the hub's list"
+   ],
+   "status": "open"
+  }
+ ],
+ "acceptanceCriteria": [
+  {
+   "id": "A1",
+   "scenario": "decode parks.json",
+   "expected": "2,227 rows, nothing dropped, ids unique",
+   "verificationType": "unit (tests/data.test.js)"
+  },
+  {
+   "id": "A2",
+   "scenario": "default view",
+   "expected": "every listing: 2,227; status filter splits 31 / 2,196 (2,181 wait for a check, 15 settled as not added)",
+   "verificationType": "unit (tests/data.test.js, tests/ruling.test.js)"
+  },
+  {
+   "id": "A3",
+   "scenario": "headline",
+   "expected": "2,227 รายการในทะเบียนวิจัย · 31 ผ่านเกณฑ์นับ, under any status or reason filter",
+   "verificationType": "unit (tests/views.test.js, tests/ruling.test.js)"
+  },
+  {
+   "id": "A4",
+   "scenario": "first finding",
+   "expected": "กรุงเทพมหานคร 144 จาก 2,107 รายการ (7%) · รองลงมา นครราชสีมา 90 รายการ",
+   "verificationType": "unit (tests/insight.test.js)"
+  },
+  {
+   "id": "A5",
+   "scenario": "area totals",
+   "expected": "2,107 added; 120 listed with a label and never added",
+   "verificationType": "unit (tests/ruling.test.js, tests/insight.test.js)"
+  },
+  {
+   "id": "A6",
+   "scenario": "related listings",
+   "expected": "2 links by record id; a part stands under its parent in a list",
+   "verificationType": "unit (tests/ruling.test.js, tests/views.test.js)"
+  },
+  {
+   "id": "A7",
+   "scenario": "points",
+   "expected": "12 reference + 1,297 not verified + 918 none; each drawn point inside its province",
+   "verificationType": "unit (tests/data.test.js)"
+  },
+  {
+   "id": "A8",
+   "scenario": "position not verified",
+   "expected": "open mark, the label in the detail, the list and the pin's name; no Street View",
+   "verificationType": "unit (tests/views.test.js, tests/ruling.test.js, tests/pins.test.js)"
+  },
+  {
+   "id": "A9",
+   "scenario": "a province without a listing of the status on view",
+   "expected": "no data: a dash and its words, never 0",
+   "verificationType": "unit (tests/insight.test.js, tests/views.test.js)"
+  },
+  {
+   "id": "A10",
+   "scenario": "colour scale",
+   "expected": "the exact 41-sample LUT, the same HEX on both themes, rank ramp",
+   "verificationType": "unit (tests/scales.test.js) + scripts/check-lds-parity.mjs"
+  },
+  {
+   "id": "A11",
+   "scenario": "provenance",
+   "expected": "one line per panel view: dataset · source · date · boundary",
+   "verificationType": "unit (tests/views.test.js)"
+  },
+  {
+   "id": "A12",
+   "scenario": "privacy",
+   "expected": "no telephone number, e-mail address, personal name or note; https source links only",
+   "verificationType": "unit (tests/data.test.js, tests/ruling.test.js, tests/publication-hygiene.test.js)"
+  },
+  {
+   "id": "A13",
+   "scenario": "address",
+   "expected": "d=park · at=<province> · e=park:<record id> · f.cohort · f.reason · f.group; defaults not written",
+   "verificationType": "unit (tests/views.test.js)"
+  },
+  {
+   "id": "A14",
+   "scenario": "area context",
+   "expected": "children aged 0–14 with the share; a month any group lacks has no share",
+   "verificationType": "unit (tests/trend-view.test.js)"
+  },
+  {
+   "id": "A18",
+   "scenario": "a search that leaves one listing",
+   "expected": "one province label on the map; no label at zero except the selected province",
+   "verificationType": "unit (tests/map-labels.test.js) and a local render"
+  },
+  {
+   "id": "A19",
+   "scenario": "a source link that carries a contact detail",
+   "expected": "not published: the site is named and the reason said, in Thai and English; counted by reason in the build report",
+   "verificationType": "unit (tests/publication-hygiene.test.js, tests/views.test.js)"
+  },
+  {
+   "id": "A15",
+   "scenario": "release consistency",
+   "expected": "one cache tag, one product version, the handoff JSON valid against its schema",
+   "verificationType": "unit (tests/release.test.js)"
+  },
+  {
+   "id": "A16",
+   "scenario": "rendered page",
+   "expected": "Thai and English, 1440 × 900 and 393 × 740, light and dark: no error of the page, no failed request for its own files, no clipped text, no missing translation",
+   "verificationType": "local render (handoff/VERIFICATION.md)"
+  },
+  {
+   "id": "A17",
+   "scenario": "live page",
+   "expected": "byte-equal to the commit; walked on the real basemap",
+   "verificationType": "live (open — after publication)"
+  }
+ ],
+ "developerWorkflow": [
+  "change the research sheet (never data/)",
+  "export the master, then rebuild: python3 -I scripts/build-data.py --master … --frames … --read-on YYYY-MM-DD (DATA_METHOD.md §13)",
+  "npm test and npm run check:lds -- --lds <the LDS file>",
+  "bump ?v=YYYYMMDD-rN in index.html with package.json, design-intent.json and the handoff JSON",
+  "node <hub>/scripts/check-new-demo.mjs . --family <another demo>",
+  "publish only with the owner's approval; then npm run handoff:manifest and npm run verify:live, and walk the live page before saying it is done"
+ ],
+ "backlog": [
+  {
+   "id": "B1",
+   "item": "A list for listings without a province (“ยังไม่ระบุจังหวัด”), before the register holds such a row",
+   "evidence": "planned"
+  },
+  {
+   "id": "B2",
+   "item": "Park area in ไร่ once the register confirms the unit of its area values",
+   "evidence": "blocked on the research sheet"
+  },
+  {
+   "id": "B3",
+   "item": "Park outlines from OpenStreetMap for listings with a reference point",
+   "evidence": "planned"
+  },
+  {
+   "id": "B4",
+   "item": "A series of this dataset (listings per data round) once three rounds are in the hub's ledger",
+   "evidence": "planned"
+  },
+  {
+   "id": "B5",
+   "item": "Production dataset id for `d` and the item kind `park` once the registry declares them",
+   "evidence": "blocked on the dataset registry"
+  }
+ ]
+}

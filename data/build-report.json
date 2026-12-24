@@ -1,0 +1,489 @@
+{
+ "schema": "citymeter-park-build/2",
+ "readOn": "2026-12-24",
+ "masterExportSha256": "0717a8916b360714c8460556fa8dfa3d15f58cb43b9b1be83b5c2768c1debb84",
+ "masterTitle": "CityMETER Park Thailand — Research Master",
+ "tabs": {
+  "02_PARKS": 2227,
+  "MCP_COUNT_VIEW": 31,
+  "MCP_DECISIONS": 2196,
+  "24_REVIEW_315": 315,
+  "GEOCODE_LOG": 13
+ },
+ "framesSha256": "9f5b57efb0219b7bfe8428f4e32db414e4d2977538010b06e223bd05e6a8ce62",
+ "counts": {
+  "rows": 2227,
+  "shownByDefault": 2227,
+  "withoutProvince": 0,
+  "counted": 31,
+  "review": 2196,
+  "inAreaTotals": 2107,
+  "notInAreaTotals": 120,
+  "byRole": {
+   "main": 2107,
+   "component": 11,
+   "possible": 105,
+   "duplicate": 1,
+   "nonpark": 3
+  },
+  "related": {
+   "byId": 2,
+   "parentNamedInWords": 9
+  },
+  "reviewByReason": {
+   "access": 1908,
+   "category": 126,
+   "component": 107,
+   "identity": 25,
+   "name": 9,
+   "scope": 7,
+   "historical": 6,
+   "nonpark": 4,
+   "project": 3,
+   "duplicate": 1
+  },
+  "reviewByAnyReason": {
+   "access": 2174,
+   "historical": 2035,
+   "category": 126,
+   "component": 116,
+   "identity": 25,
+   "name": 9,
+   "scope": 7,
+   "nonpark": 6,
+   "project": 3,
+   "duplicate": 1
+  },
+  "groups": {
+   "all": {
+    "public_park": 2035,
+    "other_setting": 9,
+    "botanical": 19,
+    "campus": 16,
+    "learning_forest": 4,
+    "unresolved": 144
+   },
+   "counted": {
+    "public_park": 7,
+    "campus": 15,
+    "botanical": 1,
+    "unresolved": 6,
+    "other_setting": 2
+   },
+   "review": {
+    "public_park": 2028,
+    "other_setting": 7,
+    "botanical": 18,
+    "learning_forest": 4,
+    "unresolved": 138,
+    "campus": 1
+   }
+  },
+  "provinces": {
+   "all": 77,
+   "inAreaTotals": 77,
+   "counted": 9,
+   "review": 77,
+   "countedByProvince": {
+    "BKK": 22,
+    "NWT": 2,
+    "CBI": 1,
+    "PBI": 1,
+    "PNB": 1,
+    "SPK": 1,
+    "UBN": 1,
+    "UTT": 1,
+    "YST": 1
+   },
+   "totalsByProvince": {
+    "BKK": 144,
+    "NMA": 90,
+    "CBI": 61,
+    "KKN": 56,
+    "RET": 54,
+    "UBN": 54,
+    "AYA": 50,
+    "KRI": 48,
+    "NST": 45,
+    "KSN": 44,
+    "CRI": 43,
+    "UDN": 43,
+    "CMI": 42,
+    "BRM": 41,
+    "LPG": 40,
+    "PNB": 40,
+    "SNK": 39,
+    "NPM": 38,
+    "CPM": 37,
+    "RYG": 37,
+    "MKM": 36,
+    "CNT": 35,
+    "SKA": 34,
+    "NAN": 32,
+    "PKN": 32,
+    "SRN": 30,
+    "KPT": 29,
+    "CCO": 27,
+    "NSN": 27,
+    "SNI": 27,
+    "SSK": 27,
+    "TRG": 27,
+    "PCT": 26,
+    "NWT": 25,
+    "NBI": 24,
+    "CTI": 23,
+    "LPN": 23,
+    "SRI": 23,
+    "STI": 22,
+    "YST": 22,
+    "PLG": 21,
+    "SPK": 21,
+    "LEI": 20,
+    "NKI": 20,
+    "PTN": 20,
+    "PYO": 20,
+    "NBP": 19,
+    "PKT": 19,
+    "PLK": 19,
+    "SBR": 19,
+    "PRI": 18,
+    "NPT": 17,
+    "RBR": 17,
+    "SKN": 17,
+    "SPB": 17,
+    "TAK": 16,
+    "CPN": 15,
+    "PBI": 15,
+    "PTE": 15,
+    "YLA": 14,
+    "KBI": 13,
+    "UTT": 12,
+    "LRI": 11,
+    "PRE": 11,
+    "SKW": 11,
+    "PNA": 10,
+    "UTI": 10,
+    "ACR": 9,
+    "ATG": 9,
+    "MDH": 9,
+    "MSN": 9,
+    "STN": 9,
+    "TRT": 8,
+    "SKM": 7,
+    "BKN": 5,
+    "NYK": 4,
+    "RNG": 4
+   },
+   "allByProvince": {
+    "BKK": 148,
+    "NMA": 92,
+    "CBI": 73,
+    "KKN": 60,
+    "KRI": 57,
+    "UBN": 56,
+    "RET": 54,
+    "AYA": 53,
+    "KSN": 47,
+    "NST": 47,
+    "CRI": 44,
+    "UDN": 44,
+    "CMI": 43,
+    "LPG": 43,
+    "SNK": 43,
+    "BRM": 42,
+    "PNB": 42,
+    "NPM": 41,
+    "RYG": 39,
+    "SKA": 38,
+    "CPM": 37,
+    "MKM": 36,
+    "CNT": 35,
+    "NAN": 35,
+    "PKN": 35,
+    "CCO": 31,
+    "KPT": 30,
+    "SRN": 30,
+    "NSN": 28,
+    "SSK": 28,
+    "SNI": 27,
+    "TRG": 27,
+    "NBI": 26,
+    "PCT": 26,
+    "LPN": 25,
+    "NWT": 25,
+    "CTI": 24,
+    "SRI": 24,
+    "STI": 24,
+    "LEI": 23,
+    "SPK": 23,
+    "NBP": 22,
+    "PKT": 22,
+    "YST": 22,
+    "NKI": 21,
+    "PLG": 21,
+    "NPT": 20,
+    "PTN": 20,
+    "PYO": 20,
+    "PLK": 19,
+    "SBR": 19,
+    "PRI": 18,
+    "PTE": 18,
+    "RBR": 18,
+    "SKN": 18,
+    "SPB": 18,
+    "TAK": 17,
+    "KBI": 16,
+    "PBI": 16,
+    "CPN": 15,
+    "YLA": 14,
+    "LRI": 12,
+    "PNA": 12,
+    "SKW": 12,
+    "STN": 12,
+    "UTT": 12,
+    "PRE": 11,
+    "ATG": 10,
+    "UTI": 10,
+    "ACR": 9,
+    "MDH": 9,
+    "MSN": 9,
+    "SKM": 8,
+    "TRT": 8,
+    "BKN": 5,
+    "NYK": 5,
+    "RNG": 4
+   }
+  },
+  "placed": {
+   "all": 1309,
+   "none": 918,
+   "reference": {
+    "n": 12,
+    "counted": 5,
+    "review": 7
+   },
+   "source": {
+    "n": 1297,
+    "counted": 3,
+    "review": 1294
+   }
+  },
+  "opened": 6,
+  "withEnglishName": 27,
+  "withDistrictLabel": 2182,
+  "withAgencyLabel": 2169
+ },
+ "checks": {
+  "countRuleByColumnsEqualsCountView": true,
+  "decisionTableSplitsTheSame": true,
+  "reasonsDifferFromDecisionTable": [],
+  "pointsWithin2kmOutsideTheirProvince": [
+   {
+    "id": "PRK-DLA-04059",
+    "province": "CNT",
+    "kind": "source",
+    "metresOutside": 105
+   },
+   {
+    "id": "PRK-DLA-04061",
+    "province": "CNT",
+    "kind": "source",
+    "metresOutside": 23
+   },
+   {
+    "id": "PRK-DLA-03461",
+    "province": "CBI",
+    "kind": "source",
+    "metresOutside": 31
+   },
+   {
+    "id": "PRK-DLA-03544",
+    "province": "CBI",
+    "kind": "source",
+    "metresOutside": 66
+   },
+   {
+    "id": "PRK-DLA-03676",
+    "province": "CBI",
+    "kind": "source",
+    "metresOutside": 2
+   },
+   {
+    "id": "PRK-DLA-03679",
+    "province": "CBI",
+    "kind": "source",
+    "metresOutside": 80
+   },
+   {
+    "id": "PRK-DLA-03809",
+    "province": "CBI",
+    "kind": "source",
+    "metresOutside": 576
+   },
+   {
+    "id": "PRK-DLA-03893",
+    "province": "CBI",
+    "kind": "source",
+    "metresOutside": 25
+   },
+   {
+    "id": "PRK-DLA-19618",
+    "province": "MDH",
+    "kind": "source",
+    "metresOutside": 1024
+   },
+   {
+    "id": "PRK-DLA-00655",
+    "province": "KRI",
+    "kind": "source",
+    "metresOutside": 361
+   },
+   {
+    "id": "PRK-DLA-17690",
+    "province": "PBI",
+    "kind": "source",
+    "metresOutside": 18
+   },
+   {
+    "id": "PRK-DLA-28419",
+    "province": "SNI",
+    "kind": "source",
+    "metresOutside": 31
+   },
+   {
+    "id": "PRK-DLA-25642",
+    "province": "STN",
+    "kind": "source",
+    "metresOutside": 266
+   },
+   {
+    "id": "PRK-DLA-15189",
+    "province": "PTN",
+    "kind": "source",
+    "metresOutside": 18
+   }
+  ],
+  "pointsLeftOut": {
+   "outsideProvince": [
+    {
+     "id": "PRK-DLA-14123",
+     "province": "PTE",
+     "metresOutside": 2057
+    },
+    {
+     "id": "PRK-DLA-16110",
+     "province": "AYA",
+     "metresOutside": 77311
+    },
+    {
+     "id": "PRK-DLA-27162",
+     "province": "SBR",
+     "metresOutside": 28193
+    },
+    {
+     "id": "PRK-DLA-03442",
+     "province": "CCO",
+     "metresOutside": 34329
+    },
+    {
+     "id": "PRK-DLA-09142",
+     "province": "NMA",
+     "metresOutside": 32877
+    },
+    {
+     "id": "PRK-DLA-19989",
+     "province": "YST",
+     "metresOutside": 2246
+    },
+    {
+     "id": "PRK-DLA-04180",
+     "province": "CPM",
+     "metresOutside": 5732
+    },
+    {
+     "id": "PRK-DLA-02201",
+     "province": "KKN",
+     "metresOutside": 3814
+    },
+    {
+     "id": "PRK-DLA-01031",
+     "province": "KSN",
+     "metresOutside": 12920
+    },
+    {
+     "id": "PRK-DLA-08622",
+     "province": "NPM",
+     "metresOutside": 28860
+    },
+    {
+     "id": "PRK-DLA-12161",
+     "province": "NWT",
+     "metresOutside": 5455
+    }
+   ],
+   "outsideThailand": [],
+   "heldByMaster": [
+    "PRK-DLA-12103"
+   ],
+   "notDecimalDegrees": [
+    "PRK-DLA-29713",
+    "PRK-DLA-23243",
+    "PRK-DLA-22591",
+    "PRK-DLA-05417",
+    "PRK-DLA-05755"
+   ],
+   "invalidPerMaster": [
+    "PRK-DLA-20708"
+   ],
+   "incompletePair": [
+    "PRK-DLA-02097",
+    "PRK-DLA-23042",
+    "PRK-DLA-22307",
+    "PRK-DLA-22309",
+    "PRK-DLA-22310",
+    "PRK-DLA-22313",
+    "PRK-DLA-05349",
+    "PRK-DLA-05406",
+    "PRK-DLA-05506",
+    "PRK-DLA-05520"
+   ],
+   "notCollected": 890
+  },
+  "namesNormalised": 39,
+  "linksDropped": 0,
+  "linksWithheld": {
+   "listings": 0,
+   "byReason": {
+    "telephone": 0,
+    "email": 0,
+    "line_id": 0,
+    "account_handle": 0
+   },
+   "ids": {}
+  },
+  "rowsNotPublished": 0
+ },
+ "notPublished": [
+  "agency_context_id",
+  "agency_role_source",
+  "evidence_note",
+  "native_source_observation_ids",
+  "observation_id",
+  "owner_scope_decision",
+  "park_type_source",
+  "physical_site_id",
+  "point_license",
+  "point_method_note",
+  "point_written_by",
+  "raw_area_text",
+  "raw_area_unit",
+  "release_status",
+  "review_flags",
+  "row_change_id",
+  "row_updated_at",
+  "scope_family_tags",
+  "site_identity_status",
+  "source_listing_status",
+  "source_url_ids"
+ ]
+}

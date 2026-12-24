@@ -1,0 +1,79 @@
+{
+ "artifact": "CityMETER Park — 3D-first, province-first map of the listings in the CityMETER park research register across Thailand: every listing with its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source (the code of CityMETER Hospital 0.7.1)",
+ "productVersion": "0.1.0",
+ "updatedOn": "2026-12-25",
+ "ldsVersion": "0.9.7",
+ "release": "v0.9.7-owner.1",
+ "revision": "standalone-0.9.7-r1",
+ "colorSetId": "color-srgb-10",
+ "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
+ "locationIntelligenceProfile": "not applied: the one measure is a count of listings (LDS count family); no supply, density or per-person scale is drawn",
+ "layoutReference": "https://montri-th.github.io/hospital/ (the same layout and code family)",
+ "fontRoles": {
+  "body": "Bai Jamjuree 400/600",
+  "thaiHeadings": "IBM Plex Sans Thai Looped 700",
+  "latinHeadings": "Arvo 700",
+  "dataAndMetrics": "JetBrains Mono 400; tabular numerals",
+  "navigation": "Material Symbols Rounded approved nav-7 subset; FILL 0 / wght 300 / GRAD 0 / opsz 24",
+  "pictograms": "Material Symbols Rounded pictogram subset of the family (assets/icons/material-pictogram-300.woff2, 11868 B, sha256 31441679…, the same bytes as CityMETER Administrative Area and Company); FILL 0 / wght 300 / GRAD 0 / opsz 24; a test exception to nav-7 carried by the family; decorative only, no star or medal glyph"
+ },
+ "colors": {
+  "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens",
+  "analytical": "js/scales.js — LDS 0.9.7 count family (scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980); the exact 41-sample LUT; identical HEX on both themes; all 41 samples by rank among the measured nonzero provinces being read; legend with every sample; a province whose listings are all outside the area totals is measured_zero (outlined), a province without a listing under the filters is no_data (hatched)",
+  "categorical": "js/cues.js with scripts/dataset.json groups[].series — public_park 1 circle, campus 2 square, botanical 3 triangle, learning_forest 4 diamond, other_setting 7 hexagon, unresolved 9 dash; never colour alone; no star",
+  "status": "no status colour: a listing's status is said in words (ผ่านเกณฑ์นับ 31 · รอตรวจ with the reason 2,181 · ไม่นับเพิ่ม 15) and is a filter; the map symbol carries the type (shape + series colour) and the kind of point (filled = reference point, open = position not verified)",
+  "positionNotVerified": "the open (hollow) variant of the same series symbol — the family's cue for a value that is not established; no new colour and no opacity on a data colour; labelled “ตำแหน่งยังไม่ยืนยัน / Position not verified” in the legend key, the pin's accessible name, the hover card, the list and the detail",
+  "parity": "scripts/check-lds-parity.mjs — 115 checks against the approved LDS file (the file itself is not distributed)",
+  "notDistributed": "full LDS library, other analytical families, Location Intelligence profile scales"
+ },
+ "firstAha": "the register's two numbers side by side — listings in the research register · listings that pass the count rule — then how many wait and the commonest reason, then the province with the most listings in the area totals with its share, numerator and denominator and the next province; computed per selection; the map opens on the whole country seen from above (plan) with every province filled and every point a symbol (the fixture of this release is in handoff/product-brief.json firstAha)",
+ "countingUnit": "one listing of the research register (รายการ); shown by default: every listing; an area total adds a listing once (a part of another park, a possible part or project, a second listing or another kind of place is shown with its label and never added)",
+ "focusAndQuiet": {
+  "rule": "the family's rule: detail only for the focused part, the rest quiet; here the default is no focus — the whole country, at the owner's request to show every listing — and the focus is one press away (the leading province, or the reader's choice)",
+  "implementation": "app.js focus modes (none by default / auto ?focus=top / explicit ?focus=a,b) and row scopes; map-layers.js filled/quiet province feature-state; pins.js cue symbols vs grey context dots; massing.js quiet city tier vs rounded focus tier; shell camera presets and the two-point view round a point (a wider frame round a position that is not verified)"
+ },
+ "geometryAndMetricContract": "one symbol per listing with a point; a listing's province is the label its source declares, matched by exact name at build time, never re-assigned from a point on screen; totals only (listings); no district level; a point is drawn only inside its listing's province (2 km of tolerance at a border)",
+ "accessibility": [
+  "native form labels and disclosure",
+  "visible focus on every control including pins, area labels and chart marks",
+  "keyboard pin tour (arrow keys) at detail zoom, excluding quiet context dots",
+  "roving tablist for the chart views",
+  "reduced motion respected",
+  "table equivalent for every map view, with the status and the kind of point in words",
+  "categorical shape cues beside colour; the open mark for a position not verified is also said in words",
+  "empty, map-failure, frame-failure and load-error paths with actions",
+  "Thai labels for the map's own controls (MapLibre locale)",
+  "smallest text 12 px; touch targets at least 44 px"
+ ],
+ "validation": {
+  "status": "release 0.1.0 verification recorded in handoff/VERIFICATION.md",
+  "renderedHarness": "Playwright + MapLibre 5.6.2 from the npm package; the basemap's tile host is not reachable from the build machine (no basemap or buildings there); 1440 × 900 and 393 × 740, Thai and English, light and dark",
+  "scope": "Applied LDS values, fonts and actual rendered interfaces. No blanket LDS, CVD, native-device or market-completeness claim."
+ },
+ "layoutContract": {
+  "headerPx": 48,
+  "readingPanelWidth": "min(max(300px, 28%), 440px)",
+  "map": "full remaining viewport below header",
+  "chartTray": "collapsible bottom overlay, 52 px collapsed, 360 px / ≤ 58% open",
+  "mobilePortrait": "full map; one compact dock at the foot of the map with the finding and the legend; bottom sheet 56% of the screen with a sticky close, opening on the listing or the province"
+ },
+ "mapContract": {
+  "basemap": "generated at runtime by js/shell/map-style.js on https://tiles.openfreemap.org/planet with --basemap-* tokens; no hosted style URL",
+  "choropleth": "LDS count, all 41 samples by rank over the measured nonzero provinces; beneath the basemap's first line layer; from zoom 3 to 10.5; EVID-05 measured / measured_zero (zero outline) / no_data (hatch)",
+  "labels": "a province chip (name, total) only where the total under the current filters holds a listing, and for the selected province (a dash when the reading does not cover it); provinces at zero keep their ground without a label",
+  "symbols": "one symbol per listing with a point: the type's series shape and colour, filled for a reference point and open for a position not verified; quiet grey dots outside a focus; HTML pins from zoom 15.5; names near the middle of the view from zoom 12.5 (at most 9 on desktop, 5 on a phone)",
+  "buildings": "OpenStreetMap buildings from the basemap tiles as quiet massing, rounded in the focus tier round the point being looked at; no building is joined to a park, highlighted as the park or named as its building",
+  "camera": "plan (pitch 0) for the country and a province (a province is wider than a city scene) · eye (pitch 75, FOV 24, two-point perspective, the shell's preset) round a listing's point: a 150 m square round a reference point, a 450 m square round a position that is not verified · the 3D button turns a view near the buildings (zoom 13 and above) to the shell's city or model preset, and back to plan",
+  "breadcrumb": "ประเทศไทย › จังหวัด with the 77 production province codes; a listing is the panel heading, never a crumb; links to production carry no dataset (production has none of this kind yet)"
+ },
+ "outboundActions": "js/ask.js — a Google Search with the question of the view, Google Maps by public name, Street View only at a reference point; nothing from Google enters the data",
+ "copy": "short natural Thai without on-screen caveats: รายการ / ผ่านเกณฑ์นับ / รอตรวจ / ไม่รวมในยอดพื้นที่ / จุดอ้างอิง / ตำแหน่งยังไม่ยืนยัน / ประเภท / จังหวัด; units on every number; one provenance line per panel view; no sentence reads as a number of parks in Thailand",
+ "areaContext": {
+  "rule": "One series of the area, read from CityMETER Administrative Area by relative URL and drawn by the shared trend module (js/shell/trend.js, trend.css); headed as the area's context, never as users of a park.",
+  "measure": "population-age-0-14 (with population-age-15-59 and population-age-60-plus for the share)",
+  "heading": {
+   "th": "บริบทพื้นที่: เด็กอายุ 0–14 ปี",
+   "en": "Area context: children aged 0–14"
+  }
+ }
+}

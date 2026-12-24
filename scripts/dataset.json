@@ -1,0 +1,168 @@
+{
+ "registryId": "research.TH.park",
+ "registryGroup": "Living",
+ "datasetKey": "park",
+ "productId": "citymeter-park",
+ "datasetName": "CityMETER Park",
+ "nameTh": "สวนสาธารณะ",
+ "masterTitle": "CityMETER Park Thailand — Research Master",
+ "tabs": {
+  "parks": "02_PARKS",
+  "countView": "MCP_COUNT_VIEW",
+  "decisions": "MCP_DECISIONS",
+  "policy": "MCP_SPATIAL_POLICY",
+  "review": "24_REVIEW_315",
+  "pointLog": "GEOCODE_LOG"
+ },
+ "id": "park_record_id",
+ "defaultView": "all",
+ "counted": {
+  "all": {
+   "eligibility_status": ["research_candidate"],
+   "count_role": ["candidate_site_identity_pending"],
+   "operating_status": ["source_listed_current_operation_not_verified", "dated_opening_or_public_use_evidence"]
+  },
+  "none": {
+   "public_access_status": ["public_access_not_separately_verified"],
+   "scope_family": ["nonpark_adjacent_public_space"]
+  },
+  "countView": {"id": "id", "where": {"count_eligibility": ["eligible_bounded_source_listed_metric"]}}
+ },
+ "countRuleTh": "นับหนึ่งรายการต่อสวนหลักที่ทะเบียนวิจัยมีหลักฐานว่าเปิดให้สาธารณะใช้ในช่วงที่แหล่งรายงาน ไม่นับส่วนประกอบของสวน โครงการ รายการในฐานข้อมูลเดิมที่ยังไม่มีหลักฐานการใช้ และรายการที่ยังไม่มีหลักฐานการเข้าใช้",
+ "countRuleEn": "One count per main park for which the research register holds evidence of public use in the period its source reports. Parts of a park, projects, listings of the older base without evidence of use and listings without evidence of access are not counted.",
+ "areaTotals": {
+  "column": "count_role",
+  "roles": {
+   "candidate_site_identity_pending": "main",
+   "component_non_additive": "component",
+   "possible_component_or_project": "possible",
+   "duplicate_observation_non_additive": "duplicate",
+   "nonpark_context_non_additive": "nonpark"
+  },
+  "values": [
+   {"id": "main", "total": true, "settled": false, "th": "", "en": ""},
+   {"id": "component", "total": false, "settled": true, "th": "ส่วนประกอบของสวนอื่น", "en": "Part of another park"},
+   {"id": "possible", "total": false, "settled": false, "th": "อาจเป็นส่วนประกอบหรือโครงการของสวน", "en": "May be a part or a project of a park"},
+   {"id": "duplicate", "total": false, "settled": true, "th": "รายการซ้ำของสวนเดียวกัน", "en": "A second listing of the same park"},
+   {"id": "nonpark", "total": false, "settled": true, "th": "สถานที่ประเภทอื่น ไม่ใช่สวน", "en": "Another kind of place, not a park"}
+  ],
+  "related": {
+   "column": "parent_park_record_id",
+   "name": "parent_park_name_source",
+   "reviewId": "park_record_id",
+   "reviewColumn": "รหัสสถานที่เกี่ยวข้อง",
+   "roles": ["component", "duplicate"]
+  }
+ },
+ "groups": [
+  {"id": "public_park", "th": "สวนสาธารณะและสวนสุขภาพ", "short": "สาธารณะและสุขภาพ", "en": "Public and exercise parks", "shortEn": "Public parks", "series": 1, "when": {"scope_family": ["public_health_exercise_park"]}},
+  {"id": "campus", "th": "สวนในมหาวิทยาลัย", "short": "ในมหาวิทยาลัย", "en": "University gardens", "shortEn": "University", "series": 2, "when": {"scope_family": ["university_garden"]}},
+  {"id": "botanical", "th": "สวนพฤกษศาสตร์", "short": "พฤกษศาสตร์", "en": "Botanical gardens", "shortEn": "Botanical", "series": 3, "when": {"scope_family": ["botanical_garden"]}},
+  {"id": "learning_forest", "th": "สวนเรียนรู้และป่าในเมือง", "short": "เรียนรู้และป่าในเมือง", "en": "Learning parks and urban forests", "shortEn": "Learning, forest", "series": 4, "when": {"scope_family": ["learning_urban_forest"]}},
+  {"id": "other_setting", "th": "สวนในพื้นที่ประเภทอื่น", "short": "พื้นที่ประเภทอื่น", "en": "Gardens in other settings", "shortEn": "Other settings", "series": 7, "when": {"scope_family": ["dam_garden_context", "religious_public_garden_context", "sport_adjacent_green_space", "commercial_garden", "nonpark_adjacent_public_space"]}},
+  {"id": "unresolved", "th": "ยังไม่ระบุชนิดสวน", "short": "ยังไม่ระบุชนิด", "en": "Type not yet settled", "shortEn": "Not settled", "series": 9, "when": {"scope_family": ["garden_type_unresolved", "forest_type_unresolved"]}}
+ ],
+ "review": {
+  "fromEligibility": {
+   "category_access_review": "category",
+   "held_component_or_project": "component",
+   "component_non_additive": "component",
+   "identity_review": "identity",
+   "held_public_access": "access",
+   "held_name_falsepositive": "name",
+   "held_water_amusement_scope": "scope",
+   "excluded_nonpark": "nonpark",
+   "project_not_open_verified": "project",
+   "duplicate_observation_non_additive": "duplicate"
+  },
+  "fromCountRole": {
+   "component_non_additive": "component",
+   "possible_component_or_project": "component",
+   "nonpark_context_non_additive": "nonpark",
+   "duplicate_observation_non_additive": "duplicate"
+  },
+  "reasons": [
+   {"id": "access", "th": "ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้", "en": "No evidence yet of public use"},
+   {"id": "historical", "th": "ยังไม่มีหลักฐานว่าใช้งานอยู่ในปัจจุบัน", "en": "No evidence yet of current use"},
+   {"id": "category", "th": "รอตรวจประเภทและการเข้าใช้", "en": "Type and access under review"},
+   {"id": "component", "th": "ส่วนประกอบหรือโครงการของสวน", "en": "Part or project of a park"},
+   {"id": "identity", "th": "รอยืนยันว่าเป็นสวนแห่งใด", "en": "Identity under review"},
+   {"id": "name", "th": "ชื่อคล้ายสวน รอตรวจว่าเป็นสวนจริง", "en": "Park-like name, under review"},
+   {"id": "scope", "th": "สวนน้ำหรือสวนสนุก รอตัดสินขอบเขต", "en": "Water or amusement park, scope under review"},
+   {"id": "nonpark", "th": "อยู่นอกนิยามสวน หรือเป็นพื้นที่สาธารณะข้างเคียง", "en": "Outside the park definition, or an adjacent public space"},
+   {"id": "project", "th": "โครงการ ยังไม่ยืนยันว่าเปิดใช้", "en": "A project, opening not confirmed"},
+   {"id": "duplicate", "th": "ซ้ำกับอีกรายการ", "en": "Duplicate of another listing"}
+  ]
+ },
+ "access": {
+  "words": {
+   "public_free_reported;entrance_conditions_pending": "free",
+   "public_free_reported;current_conditions_pending": "free",
+   "public_access_reported;current_conditions_pending": "open",
+   "public_opening_announced;current_conditions_pending": "open",
+   "public_access_conditional_reported": "conditional",
+   "public_zone_reported;residents_private_zone_excluded": "zone",
+   "public_access_not_separately_verified": "unknown"
+  },
+  "values": [
+   {"id": "free", "th": "แหล่งระบุว่าเข้าใช้ฟรี", "en": "Source reports free entry"},
+   {"id": "open", "th": "แหล่งระบุว่าเปิดให้สาธารณะใช้", "en": "Source reports public use"},
+   {"id": "conditional", "th": "เข้าใช้ได้ตามเงื่อนไขที่แหล่งระบุ", "en": "Use on the source's conditions"},
+   {"id": "zone", "th": "เปิดเฉพาะโซนสาธารณะ", "en": "Public zone only"},
+   {"id": "unknown", "th": "ยังไม่มีหลักฐานการเข้าใช้", "en": "No evidence of access yet"}
+  ]
+ },
+ "operating": {
+  "words": {
+   "dated_opening_or_public_use_evidence": "dated",
+   "source_listed_current_operation_not_verified": "listed",
+   "historical_listing_not_current_verified": "historical",
+   "redevelopment_evidence_not_first_opening": "redeveloped",
+   "project_operation_unresolved": "project"
+  },
+  "values": [
+   {"id": "dated", "th": "มีหลักฐานวันเปิดหรือการใช้งาน", "en": "Dated opening or use on record"},
+   {"id": "listed", "th": "อยู่ในรายชื่อของหน่วยงาน", "en": "On an agency's list"},
+   {"id": "historical", "th": "รายการในฐานข้อมูลเดิม", "en": "A listing of the older base"},
+   {"id": "redeveloped", "th": "มีหลักฐานการปรับปรุง", "en": "Redevelopment on record"},
+   {"id": "project", "th": "โครงการ ยังไม่ยืนยันการเปิด", "en": "A project, opening not confirmed"}
+  ]
+ },
+ "point": {
+  "status": "geometry_status",
+  "accepted": {"geometry_status": ["osm_element_matched"], "point_source_type": ["osm_named_park_area_reference"]},
+  "columns": {"lat": "latitude", "lon": "longitude", "ref": "point_source_ref", "readOn": "point_read_on"},
+  "refHost": "www.openstreetmap.org",
+  "kind": "reference",
+  "credit": {"text": "© OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright", "license": "ODbL 1.0"},
+  "unverified": {
+   "when": {"geometry_status": ["unselected;numeric_loose_TH_box_not_validated"]},
+   "columns": {"lat": "raw_latitude_text", "lon": "raw_longitude_text", "snapshot": "source_snapshot_date_text"},
+   "kind": "source",
+   "heldBy": {"id": "key", "column": "review_state", "values": ["hold_raw_source_point_outside_named_osm_park"]}
+  },
+  "none": {"unselected;not_collected": "notCollected", "unselected;incomplete_source_pair": "incompletePair", "unselected;invalid_source_coordinate": "invalidPerMaster"},
+  "kinds": [
+   {"id": "reference", "th": "จุดอ้างอิง", "en": "Reference point"},
+   {"id": "source", "th": "ตำแหน่งยังไม่ยืนยัน", "en": "Position not verified"}
+  ],
+  "borderToleranceM": 2000
+ },
+ "opened": {
+  "column": "opening_date_text",
+  "precision": "opening_date_precision",
+  "when": {"new_3year_status": ["confirmed_first_opening_in_window", "outside_window_as_reported"]},
+  "precisions": ["day", "year"]
+ },
+ "published": ["park_record_id", "name_th", "name_en", "province", "district", "scope_family", "eligibility_status", "count_role", "parent_park_record_id", "parent_park_name_source", "operating_status", "public_access_status", "agency_label_source", "opening_date_text", "opening_date_precision", "new_3year_status", "raw_latitude_text", "raw_longitude_text", "latitude", "longitude", "geometry_status", "source_snapshot_date_text", "point_source_type", "point_source_ref", "point_read_on", "checked_on", "source_urls"],
+ "limitations": [
+  "A research register of source listings, not a census of Thailand's parks: a province or a type without a listing is not covered yet, never a measured zero.",
+  "Every listing with a province is shown, at the owner's request, including the listings the register has not finished checking; each carries its status and the reason. A listing is a source observation, never a field-verified place.",
+  "A listing passes the register's count rule when it is a main park with evidence of public use in the period its source reports; today's opening hours, fees, closures and day-to-day management are not confirmed for any listing.",
+  "One listing is one source identity; a canonical physical site id is still pending in the register, so two listings can describe one place. Listings the register marks as a part of another park, a possible part or project, a second listing of the same park or a place that is not a park stay visible and are not added to an area total.",
+  "Province and district are the labels the source declares; no district code or boundary is inferred.",
+  "A reference point lies inside the park's own OpenStreetMap area that the register matched to an official source, never an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
+  "Park area is not published: the register holds raw area values whose unit is not confirmed.",
+  "Presence of a listing is not visits, footfall, demand or quality."
+ ]
+}

@@ -1,0 +1,577 @@
+{
+ "$schema": "./handoff.schema.json",
+ "schemaVersion": "1.5.0",
+ "productId": "citymeter-park",
+ "productVersion": "0.1.0",
+ "updatedOn": "2026-12-25",
+ "documentType": "product-brief",
+ "datasetCheckedOn": "2026-11-13",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "productName": "CityMETER · Park",
+ "repository": "https://github.com/montri-th/park",
+ "liveUrl": "https://montri-th.github.io/park/",
+ "citymeterPagesUrl": "https://citymeter.pages.dev/park/",
+ "releaseTag": "20261225-r1",
+ "productStatement": "PRODUCT_STATEMENT.md",
+ "shell": {
+  "name": "citymeter-shell",
+  "version": "0.7.7"
+ },
+ "builtFrom": {
+  "repository": "https://github.com/montri-th/hospital",
+  "productVersion": "0.7.1",
+  "commit": "54d5cb29aaf3dad19ada052fddcc6b4d2714dcdc",
+  "recipe": "montri-th/CityMETER docs/new-demo/STARTER.md 1.1.2 (archetype living-places)"
+ },
+ "registry": {
+  "datasetId": "research.TH.park",
+  "datasetGroup": "Living",
+  "productDatasetId": null,
+  "codecDataset": "park (proposal; production has no dataset of this kind yet)"
+ },
+ "request": "At the owner's request: a demo web for every dataset that has a research master, showing every listing the register holds, each with its status.",
+ "job": "รายการสวนในทะเบียนวิจัยอยู่จังหวัดไหน รายการใดผ่านเกณฑ์นับ และรายการใดรอตรวจ — แล้วเจาะลงถึงจังหวัด รายการ สถานะ เหตุผล และแหล่ง",
+ "audiences": [
+  "ทีมวิจัยข้อมูลของ CityMETER",
+  "ผู้วางแผนของ อปท. และจังหวัด",
+  "นักวิเคราะห์ทำเลและผู้พัฒนาโครงการ"
+ ],
+ "journey": [
+  "first screen: the two numbers of the register, the reasons, the leading province (3D, whole country)",
+  "filter by status or press a reason",
+  "province → its total, rank, reasons, types and listings",
+  "listing → status, reasons, type, access as the source reports, point kind, source links",
+  "charts (provinces · provinces × types) and the table",
+  "area context: children aged 0–14"
+ ],
+ "rowScopes": {
+  "scopeRows": "rows after search · status (cohort) · type (group) · reason, before any province selection or focus: the comparison base of the first finding, the choropleth, the charts and every rank",
+  "baseRows": "scopeRows narrowed by the selected จังหวัด",
+  "rows": "baseRows narrowed by the province focus: pins with detail, the table (a listing panel shows its own row)",
+  "registerRows": "rows after search · type only, every status: the two numbers of the headline never follow the status or reason filter",
+  "defaultStatus": "all (every listing); counted and review are one filter away"
+ },
+ "firstAha": {
+  "scope": "registerRows for the two numbers; scopeRows for the finding",
+  "headline": "{N} รายการในทะเบียนวิจัย · {M} ผ่านเกณฑ์นับ (js/panel.js#headlinePair), then “อีก {N−M} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด {reason} {n} รายการ”; the phone dock: “{N} รายการในทะเบียนวิจัย · {M} ผ่านเกณฑ์นับ · {N−M} ยังไม่ผ่าน”",
+  "ranking": "provinces by listings in the area totals (then name); the finding shows the one leading province, never cutting through a tie (js/area-insight.js)",
+  "headlineTemplate": "จังหวัดที่มีรายการมากที่สุด: {province} {value} จาก {total} รายการ ({share}%) · รองลงมา {next} {value} รายการ",
+  "numerator": "listings of the leading province that an area total adds",
+  "denominator": "listings of the selection that an area total adds (never the listings shown beside them)",
+  "defaultFocus": "none — the whole country (the family opens on its leading area; here that province holds 7% of the totals and the default view shows every listing)",
+  "defaultCamera": "plan preset over the country (seen from above), framed clear of the map chrome",
+  "action": "โฟกัส{province} (?focus=top) · ดูทุกพื้นที่ · ดูที่ผ่านเกณฑ์นับ / ดูทุกรายการ · เปรียบเทียบพื้นที่ (opens charts); a reason bar filters by that reason",
+  "model": "js/area-insight.js#summarizeAreaInsight; js/app.js#registerOf",
+  "filter": "js/area-insight.js#filterAreaRows",
+  "defaultSnapshot": {
+   "asOf": "2026-11-13",
+   "readOn": "2026-12-24",
+   "listings": 2227,
+   "passCountRule": 31,
+   "notPassing": 2196,
+   "waitForCheck": 2181,
+   "settledNotAdded": 15,
+   "firstReason": {
+    "id": "access",
+    "th": "ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้",
+    "listings": 1908
+   },
+   "home": "BKK",
+   "areas": [
+    {
+     "id": "BKK",
+     "name": "กรุงเทพมหานคร",
+     "value": 144,
+     "listed": 148
+    }
+   ],
+   "total": 2107,
+   "sharePct": 7,
+   "next": {
+    "id": "NMA",
+    "name": "นครราชสีมา",
+    "value": 90
+   }
+  },
+  "fallbacks": {
+   "spread": "the leading provinces hold the same value → the finding says the listings are spread, not concentrated",
+   "single": "one province alone → its count, not a share of itself",
+   "empty": "nothing under the filters → the empty note with a way back to every listing",
+   "otherStatus": "under one status the headline keeps the two numbers and says what is on view"
+  }
+ },
+ "countingUnitContract": {
+  "default": "listings of the research register (รายการ) — every listing with a province, each with its status",
+  "alternatives": [
+   "listings that pass the count rule (status filter counted)",
+   "listings that do not pass yet (status filter review; narrowed by reason)"
+  ],
+  "words": {
+   "all": "รายการในทะเบียนวิจัย",
+   "counted": "รายการที่ผ่านเกณฑ์นับ",
+   "review": "รายการที่ยังไม่ผ่านเกณฑ์นับ",
+   "unit": "รายการ",
+   "pass": "ผ่านเกณฑ์นับ",
+   "wait": "รอตรวจ",
+   "settled": "ไม่นับเพิ่ม",
+   "outOfTotals": "ไม่รวมในยอดพื้นที่"
+  },
+  "rule": "one row = one record of 02_PARKS (a source identity, never a field-verified place). The count rule is the register's own: One count per main park for which the research register holds evidence of public use in the period its source reports. Parts of a park, projects, listings of the older base without evidence of use and listings without evidence of access are not counted. An area total adds a listing once: only the count role “main-park candidate”.",
+  "switch": "the status select (#cohort) and the reason select (#reason); URL f.cohort, f.reason",
+  "never": "a number of parks in Thailand; a listing called open, verified, official or current unless the register says so"
+ },
+ "metricContract": {
+  "areas": "none below the province (district is a label of the source, no code or boundary)",
+  "provinces": "Σ listings an area total adds, per province frame (LDS count)",
+  "mapLabels": "a province gets a label only when its total under the current filters (the search too) holds a listing, or when it is the selected province; a province at zero keeps its ground, the legend and its row in the table (js/map-layers.js#labelPool)",
+  "eligibility": "row.total: the register's count role is a main-park candidate (2,107 of 2,227); parts 11, possible parts or projects 105, second listings 1, non-parks 3 are shown and never added",
+  "combined": "the leading province ÷ the selection's total (a share, numerator and denominator shown)",
+  "notDrawn": "no per-area or per-person ratio, no park area: the register's area values have no confirmed unit",
+  "ramp": "all 41 samples of the LDS count LUT by rank among the measured nonzero provinces being read (js/scales.js#buildRamp)"
+ },
+ "coverageContract": {
+  "covered": "the research register is not a census: a province or a type without a listing is not covered yet",
+  "states": {
+   "measured": "ramp sample by rank",
+   "measured_zero": "zero outline — the province has listings of the reading, none of which an area total adds",
+   "no_data": "hatch — no listing of the reading in the province; never 0"
+  },
+  "unplaced": "a row without a province stops the build (none in this release); the page has no list for it yet"
+ },
+ "categoricalCueContract": {
+  "registry": "landometer-series-10-v8",
+  "bindBy": "group id → series (scripts/dataset.json groups[].series, js/cues.js)",
+  "groups": {
+   "public_park": {
+    "series": 1,
+    "th": "สวนสาธารณะและสวนสุขภาพ",
+    "en": "Public and exercise parks"
+   },
+   "campus": {
+    "series": 2,
+    "th": "สวนในมหาวิทยาลัย",
+    "en": "University gardens"
+   },
+   "botanical": {
+    "series": 3,
+    "th": "สวนพฤกษศาสตร์",
+    "en": "Botanical gardens"
+   },
+   "learning_forest": {
+    "series": 4,
+    "th": "สวนเรียนรู้และป่าในเมือง",
+    "en": "Learning parks and urban forests"
+   },
+   "other_setting": {
+    "series": 7,
+    "th": "สวนในพื้นที่ประเภทอื่น",
+    "en": "Gardens in other settings"
+   },
+   "unresolved": {
+    "series": 9,
+    "th": "ยังไม่ระบุชนิดสวน",
+    "en": "Type not yet settled"
+   }
+  },
+  "noStar": true,
+  "pointKind": "filled = reference point; open (hollow) = position not verified — the same shape and series colour, no new colour, no opacity on a data colour",
+  "sizeCue": "none: one symbol size per zoom (the dataset gives no size to draw)"
+ },
+ "pointContract": {
+  "kinds": {
+   "reference": {
+    "th": "จุดอ้างอิง",
+    "en": "Reference point",
+    "listings": 12,
+    "passCountRule": 5,
+    "rule": "geometry_status osm_element_matched: a point inside the park's own OpenStreetMap area, matched to an official source",
+    "readOn": "2026-11-28",
+    "credit": {
+     "text": "© OpenStreetMap contributors",
+     "url": "https://www.openstreetmap.org/copyright",
+     "license": "ODbL 1.0"
+    }
+   },
+   "source": {
+    "th": "ตำแหน่งยังไม่ยืนยัน",
+    "en": "Position not verified",
+    "listings": 1297,
+    "passCountRule": 3,
+    "rule": "the coordinate the listing's source gives (plain decimal degrees), not selected or verified by the register",
+    "snapshot": "2023-07-10"
+   }
+  },
+  "none": {
+   "listings": 918,
+   "notCollected": 890,
+   "incompletePair": 10,
+   "outsideProvince": 11,
+   "notDecimalDegrees": 5,
+   "invalidPerMaster": 1,
+   "heldByMaster": 1,
+   "outsideThailand": 0
+  },
+  "province": "a point is drawn only inside its listing's province; up to 2,000 m outside the simplified frame is accepted (14 source points)",
+  "never": "an entrance, a boundary, a guessed decimal, another place's point; Street View at a position that is not verified"
+ },
+ "relatedContract": {
+  "byId": 2,
+  "parentNamedInWords": 9,
+  "rule": "a part or a second listing stands under the listing the register ties it to by record id (02_PARKS parent id, or the related-record id of the review tab); a parent named only in words is a label, never joined"
+ },
+ "framesContract": {
+  "index": "data/parks.json `provinces` — 77 provinces without geometry (code, names, label point, bbox)",
+  "frames": "data/provinces.geojson — the 77 province outlines in one optional file",
+  "loading": "with the data, once; versioned with the release tag",
+  "failure": "said on the page (PARTIAL in js/app.js); panels, charts and the table never depend on outlines"
+ },
+ "mapFocusContract": {
+  "principle": "detail only for the focused part — the selected province, the listing, the automatic or explicit focus; everything else visible but quiet. Without a focus (the default) nothing is quiet.",
+  "states": {
+   "none": "default and ?focus=all: the whole country, every province filled, every point a symbol",
+   "auto": "?focus=top: the leading province of the reading",
+   "explicit": "?focus=a,b (at most three)"
+  },
+  "choropleth": "LDS count, 41-sample ramp by rank, under the basemap's first line layer; zoom 3–10.5; measured_zero outlined, no_data hatched"
+ },
+ "interactionContract": {
+  "mapClicks": "focus pin → จังหวัด (area-hit, every zoom)",
+  "quietDots": "never focusable or clickable",
+  "keyboard": "roving tabindex over HTML pins from zoom 15.5; roving tablist for chart views; visible focus everywhere"
+ },
+ "contextActionsContract": {
+  "module": "js/ask.js#contextActions",
+  "views": [
+   "park",
+   "area",
+   "overview"
+  ],
+  "ai": "Google Search with a question written for the view",
+  "maps": "Google Maps search by public names",
+  "streetView": "only at a reference point",
+  "dataBoundary": "Google's answers are Google's: never copied into the data"
+ },
+ "buildingJoinContract": {
+  "buildings": "OpenStreetMap buildings of the basemap tiles, as quiet massing and a rounded focus tier round the point being looked at",
+  "points": "listing points of either kind",
+  "rule": "none: no building is joined to a park",
+  "click": "a building is never a target; a pin opens its listing",
+  "neverChanges": "any count, status or province membership"
+ },
+ "basemapContract": {
+  "generator": "js/shell/map-style.js (no hosted style URL)",
+  "tiles": "https://tiles.openfreemap.org/planet (OpenMapTiles schema)",
+  "palette": "--basemap-* tokens of assets/theme.css; data colours never set there"
+ },
+ "massingContract": {
+  "cityTier": "basemap building extrusions, quiet, faded with distance from the focus",
+  "focusTier": "rounded footprints from z14 tiles round the point being looked at (OpenStreetMap only; no CityMETER building units in this product)",
+  "hostTier": "unused (no host geometry in this product)",
+  "rounding": "roundingRadiusM(zoom) of js/massing.js",
+  "enclosure": "encloseOffsetM keeps the rounded shape around the original outline"
+ },
+ "cameraContract": {
+  "presets": {
+   "plan": "pitch 0 — the country, a province, a listing without a point, and every view with 3D off",
+   "eye": "pitch 75 · fov 24, two-point perspective — a listing with a point, 3D on",
+   "city": "pitch 56 · bearing 28 · fov 36.87 — the shell's overview preset, taken by the 3D button from zoom 13",
+   "model": "pitch 60 · fov 14 — the shell's detail preset, taken by the 3D button from zoom 13 with a province or a listing open, and on a phone once the reader zooms to building level"
+  },
+  "fitting": "fitPitched with the plan preset (country, province): every outline vertex inside the padded viewport; the first frame is fitted again once the map chrome has taken its place (js/app.js#settleInitialCamera)",
+  "pointView": "fitBuilding on a square round the point: 150 m round a reference point, 450 m round a position that is not verified (js/model.js#frameBoxOf)"
+ },
+ "breadcrumbContract": {
+  "levels": [
+   "ประเทศไทย",
+   "จังหวัด"
+  ],
+  "productionPath": "/v3/citymeter/{code} (no ?d=: production has no dataset of this kind yet)",
+  "demoQuery": "?d=park&at=BKK · a listing: &e=park:<record id> · filters f.cohort, f.reason, f.group, f.search",
+  "provinceCodes": "production route codes of the 77 provinces",
+  "datasetCode": null
+ },
+ "provinceContract": {
+  "frames": "data/provinces.geojson",
+  "fill": "listings in the area totals, from zoom 3 to 10.5",
+  "labels": "ink chips with the count",
+  "membership": "the province the listing's source declares, matched by exact Thai name at build time",
+  "unknown": "none in this export"
+ },
+ "pictogramContract": {
+  "file": "assets/icons/material-pictogram-300.woff2",
+  "sha256": "314416790f0180f4591684a1b9073a820a4d1fd4d8b76986c10626fa65cf5f53",
+  "rule": "the family's glyph table (the bytes of CityMETER Administrative Area and Company); decorative (aria-hidden); the text carries the meaning; no star or medal"
+ },
+ "panel": {
+  "modes": [
+   "overview",
+   "area (a province)",
+   "park (a listing, with a back stack)"
+  ],
+  "actions": [
+   "select-area",
+   "select-park",
+   "filter-group",
+   "filter-reason",
+   "set-cohort",
+   "clear-filter",
+   "explore-top",
+   "clear-focus",
+   "leave-area",
+   "back",
+   "open-charts",
+   "open-table",
+   "crumb-country",
+   "crumb-province",
+   "crumb-expand"
+  ],
+  "models": {
+   "overview": "js/profile-model.js#buildOverview",
+   "area": "buildAreaProfile",
+   "park": "buildParkDetail"
+  },
+  "provenance": "exactly one line per view: dataset · source (+ OpenStreetMap reference points and the source coordinates' date when shown, + the population files when the context shows) · check and read dates · boundary, then “วิธีนับ”",
+  "phoneSheet": "56dvh bottom sheet with a sticky close; full height on demand; while it is closed the dock on the map says the two numbers and how many do not pass yet"
+ },
+ "areaContext": {
+  "measure": "population-age-0-14",
+  "with": [
+   "population-age-15-59",
+   "population-age-60-plus"
+  ],
+  "kind": "pack",
+  "path": "../administrativearea/data/trend/population-pack/<CODE>.json",
+  "th": "เด็กอายุ 0–14 ปี",
+  "en": "Children aged 0–14",
+  "rule": "context for the area, never users of a park; no forecast; one definition per line; the share is the 0–14 over the three age groups in a month all three are measured"
+ },
+ "data": {
+  "file": "data/parks.json",
+  "schema": "citymeter-park/1",
+  "registryId": "research.TH.park",
+  "master": {
+   "title": "CityMETER Park Thailand — Research Master",
+   "tab": "02_PARKS",
+   "rows": 2227,
+   "exportSha256": "0717a8916b360714c8460556fa8dfa3d15f58cb43b9b1be83b5c2768c1debb84",
+   "exportedOn": "2026-12-24"
+  },
+  "checkedOn": "2026-11-13",
+  "readOn": "2026-12-24",
+  "countRule": {
+   "th": "นับหนึ่งรายการต่อสวนหลักที่ทะเบียนวิจัยมีหลักฐานว่าเปิดให้สาธารณะใช้ในช่วงที่แหล่งรายงาน ไม่นับส่วนประกอบของสวน โครงการ รายการในฐานข้อมูลเดิมที่ยังไม่มีหลักฐานการใช้ และรายการที่ยังไม่มีหลักฐานการเข้าใช้",
+   "en": "One count per main park for which the research register holds evidence of public use in the period its source reports. Parts of a park, projects, listings of the older base without evidence of use and listings without evidence of access are not counted."
+  },
+  "files": {
+   "data/parks.json": "65915018722c1a5e76f587ed223e0fd11b1ee1347c8d854bf290e2b47b4c4cd2",
+   "data/provinces.geojson": "7cc44b4932433c42fc825759c2935eee809a6fd8db7136424b2610d6ffc359eb",
+   "data/build-report.json": "cec216abac3294ccbc95f013b29ad970a78a38d49177b7daaddd1efa4316f593"
+  },
+  "counts": {
+   "records": 2227,
+   "shownByDefault": 2227,
+   "withoutProvince": 0,
+   "passCountRule": 31,
+   "notPassing": 2196,
+   "waitForCheck": 2181,
+   "settledNotAdded": 15,
+   "notPassingByFirstReason": {
+    "access": 1908,
+    "category": 126,
+    "component": 107,
+    "identity": 25,
+    "name": 9,
+    "scope": 7,
+    "historical": 6,
+    "nonpark": 4,
+    "project": 3,
+    "duplicate": 1
+   },
+   "inAreaTotals": 2107,
+   "notInAreaTotals": 120,
+   "byRole": {
+    "main": 2107,
+    "component": 11,
+    "possible": 105,
+    "duplicate": 1,
+    "nonpark": 3
+   },
+   "groups": {
+    "public_park": 2035,
+    "other_setting": 9,
+    "botanical": 19,
+    "campus": 16,
+    "learning_forest": 4,
+    "unresolved": 144
+   },
+   "groupsPassing": {
+    "public_park": 7,
+    "campus": 15,
+    "botanical": 1,
+    "unresolved": 6,
+    "other_setting": 2
+   },
+   "provinces": {
+    "withListings": 77,
+    "withPassingListings": 9,
+    "passingByProvince": {
+     "BKK": 22,
+     "NWT": 2,
+     "CBI": 1,
+     "PBI": 1,
+     "PNB": 1,
+     "SPK": 1,
+     "UBN": 1,
+     "UTT": 1,
+     "YST": 1
+    }
+   },
+   "points": {
+    "placed": 1309,
+    "reference": 12,
+    "positionNotVerified": 1297,
+    "none": 918
+   },
+   "opened": 6,
+   "withEnglishName": 27
+  },
+  "withheld": {
+   "rows": 0,
+   "why": "the register records no source as not allowing use outside, and excludes no row for a non-commercial licence",
+   "links": 0,
+   "linksByReason": {
+    "telephone": 0,
+    "email": 0,
+    "line_id": 0,
+    "account_handle": 0
+   },
+   "linkRule": "a source link whose own text (percent-decoded, Thai digits read as digits, zero-width characters removed) carries a telephone number, an e-mail address, a LINE account or page or a personal account handle is not published: the listing names the site and says why"
+  },
+  "method": "DATA_METHOD.md",
+  "build": "scripts/build-data.py (reads scripts/dataset.json)"
+ },
+ "notPublished": [
+  "telephone numbers",
+  "e-mail addresses",
+  "street addresses",
+  "personal names",
+  "researcher notes and review flags",
+  "evidence notes and bulk source prose",
+  "raw park area values (unit not confirmed)",
+  "the register's internal ids and change marks",
+  "links into the research workspace"
+ ],
+ "visualSystem": {
+  "lds": "Landometer-Design-System-v0.9.7.md (standalone-0.9.7-r1, v0.9.7-owner.1, color-srgb-10, sha256 d3085cbc…96)",
+  "locationIntelligence": "not applied (one count measure)",
+  "parity": "scripts/check-lds-parity.mjs — 115 checks",
+  "themes": "light and dark; analytical HEX identical on both",
+  "fonts": "Bai Jamjuree · IBM Plex Sans Thai Looped · Arvo · JetBrains Mono (assets/lds/build-kit)"
+ },
+ "invariants": [
+  {
+   "id": "P1",
+   "rule": "every listing with a province is shown by default; none is hidden for its status"
+  },
+  {
+   "id": "P2",
+   "rule": "every listing carries its status — passes the count rule, or waits with the reason — in words, and both are filters"
+  },
+  {
+   "id": "P3",
+   "rule": "the headline gives the register's two numbers side by side; no headline, finding, title or description reads as a number of parks in Thailand"
+  },
+  {
+   "id": "P4",
+   "rule": "an area total adds a listing once: only the count role of a main-park candidate; the others are listed with their label and never added"
+  },
+  {
+   "id": "P5",
+   "rule": "a part or a second listing is tied to another listing by record id only; a name never joins two rows"
+  },
+  {
+   "id": "P6",
+   "rule": "two kinds of point never mix: a reference point is filled, a position not verified is open and labelled; no new colour, no opacity on a data colour"
+  },
+  {
+   "id": "P7",
+   "rule": "a point is drawn only inside its listing's province (2 km at a border); a held, incomplete, invalid or non-decimal coordinate is never drawn"
+  },
+  {
+   "id": "P8",
+   "rule": "the province is the label the source declares; it is never re-assigned from a point"
+  },
+  {
+   "id": "P9",
+   "rule": "a province without a listing of the reading is no data, never zero; a province whose listings are all outside the totals is a measured zero"
+  },
+  {
+   "id": "P10",
+   "rule": "no listing is called open, verified, official or current unless the register says so; presence is not visits, demand or quality"
+  },
+  {
+   "id": "P11",
+   "rule": "no telephone number, e-mail address, LINE account, personal account handle, street address, personal name or researcher note in any file, in the text of a link either; source links are https and never into a research workspace"
+  },
+  {
+   "id": "P12",
+   "rule": "every panel view ends with exactly one provenance line: dataset · source · date · boundary"
+  },
+  {
+   "id": "P13",
+   "rule": "the area context is headed as the area's context and never read as users of a park"
+  }
+ ],
+ "chartContracts": [
+  {
+   "viewKey": "areas",
+   "title": "จังหวัด",
+   "question": "จังหวัดไหนมีรายการมากที่สุด",
+   "encoding": "bars in the map's ramp colour, the top 20 of the ranked provinces",
+   "metric": "listings an area total adds",
+   "scope": "scopeRows"
+  },
+  {
+   "viewKey": "mix",
+   "title": "ประเภท",
+   "question": "แต่ละจังหวัดมีรายการประเภทใด",
+   "encoding": "the top 12 provinces × the six types in equal cells, own 41-sample ramp; a cell without a listing is a dash on the no-data ground, never 0",
+   "metric": "listings an area total adds",
+   "scope": "scopeRows"
+  },
+  {
+   "viewKey": "panel:reasons",
+   "title": "เหตุผลที่ยังไม่ผ่านเกณฑ์นับ",
+   "question": "รายการรอตรวจเพราะเหตุใด",
+   "encoding": "bars in one neutral foundation fill in the panel (overview and province); each bar is a filter",
+   "metric": "listings by first reason",
+   "scope": "scopeRows (overview) · the province's rows"
+  }
+ ],
+ "namesContract": {
+  "shown": "name_th of 02_PARKS with white space normalised; never rewritten",
+  "english": "name_en where the source gives one (27 listings)",
+  "labels": "short names shorten the type word in front; a name that is only its type word stays whole",
+  "never": "renamed by hand in data/"
+ },
+ "delivery": {
+  "site": "GitHub Pages from main /root, and the CityMETER Pages site, after the owner approves",
+  "liveCheck": "npm run verify:live (after publication only)",
+  "cacheTag": "?v=20261225-r1 on every entry file and, through the import map in index.html, on every ES module; the data files take the same tag from import.meta.url",
+  "familyMenu": "Park joins the family menu in the family sync of the round (shell list, hub page, Pages site)"
+ },
+ "limitations": [
+  "A research register of source listings, not a census of Thailand's parks: a province or a type without a listing is not covered yet, never a measured zero.",
+  "Every listing with a province is shown, at the owner's request, including the listings the register has not finished checking; each carries its status and the reason. A listing is a source observation, never a field-verified place.",
+  "A listing passes the register's count rule when it is a main park with evidence of public use in the period its source reports; today's opening hours, fees, closures and day-to-day management are not confirmed for any listing.",
+  "One listing is one source identity; a canonical physical site id is still pending in the register, so two listings can describe one place. Listings the register marks as a part of another park, a possible part or project, a second listing of the same park or a place that is not a park stay visible and are not added to an area total.",
+  "Province and district are the labels the source declares; no district code or boundary is inferred.",
+  "A reference point lies inside the park's own OpenStreetMap area that the register matched to an official source, never an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
+  "Park area is not published: the register holds raw area values whose unit is not confirmed.",
+  "Presence of a listing is not visits, footfall, demand or quality."
+ ]
+}
