@@ -1,6 +1,6 @@
 {
   "name": "citymeter-park",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "CityMETER · Park — province-first 3D map of every listing in the CityMETER park research register across Thailand, each with its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source",

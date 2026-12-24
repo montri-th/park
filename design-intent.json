@@ -1,6 +1,6 @@
 {
  "artifact": "CityMETER Park — 3D-first, province-first map of the listings in the CityMETER park research register across Thailand: every listing with its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source (the code of CityMETER Hospital 0.7.1)",
- "productVersion": "0.1.0",
+ "productVersion": "0.1.1",
  "updatedOn": "2026-12-25",
  "ldsVersion": "0.9.7",
  "release": "v0.9.7-owner.1",
@@ -46,7 +46,7 @@
   "smallest text 12 px; touch targets at least 44 px"
  ],
  "validation": {
-  "status": "release 0.1.0 verification recorded in handoff/VERIFICATION.md",
+  "status": "release 0.1.1 verification recorded in handoff/VERIFICATION.md",
   "renderedHarness": "Playwright + MapLibre 5.6.2 from the npm package; the basemap's tile host is not reachable from the build machine (no basemap or buildings there); 1440 × 900 and 393 × 740, Thai and English, light and dark",
   "scope": "Applied LDS values, fonts and actual rendered interfaces. No blanket LDS, CVD, native-device or market-completeness claim."
  },

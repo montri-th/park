@@ -2,6 +2,8 @@
 
 Release 0.1.0 (2026-12-25), at the owner's request for a demo web of every dataset that has a research master.
 
+Release 0.1.1 (2026-12-25): citymeter-shell 0.7.8: the dataset picker lists this demo and the six others that joined with it.
+
 This repository is the “living places” kind of the CityMETER demo family: the code of CityMETER · Hospital 0.7.1 (montri-th/hospital @ 54d5cb2) carried to parks with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`, version 1.1.2): the same layout, camera, panels, map code and family rules. Read the AGENTS.md of Hospital for the history behind each family rule. What belongs to this dataset is in `scripts/dataset.json`, `scripts/build-data.py`, `data/`, `js/model.js`, `js/profile-model.js`, `js/panel.js`, `js/lang-en.js`, `js/trend-view.js` and the documents.
 
 ## What the page shows (read this before changing the first screen)
@@ -54,7 +56,6 @@ This repository is the “living places” kind of the CityMETER demo family: th
 - `js/shell/` is citymeter-shell (`js/shell/manifest.json` names the version, 0.7.7 in this release), the same bytes as in every other demo. Never edit it in one repository: change it in every repository that carries it and rebuild `js/shell/manifest.json` from the bytes (`tests/shell.test.js`, the same file everywhere, checks each hash). `navigation.css`, `trend.css` and the control font are shared bytes too.
 - Every optional file has an entry in `PARTIAL` (`js/app.js`) and its failure calls `partial(key)`.
 - On the CityMETER Pages site the modules are also served from a versioned path with a one-year cache: never give a module an address relative to the page; keep data fetches relative (`data/…`, `../administrativearea/data/trend/…`). That site sends a Content-Security-Policy: a new outside host must be added there first.
-- The family menu of shell 0.7.7 does not list Park yet: it joins the menu in the family sync of the round (the shell's list, the hub's “ดูเดโมทั้งหมด” page and the Pages site, in one go).
 
 ## Release
 
@@ -62,3 +63,4 @@ This repository is the “living places” kind of the CityMETER demo family: th
 - `npm test`, then `node <hub>/scripts/check-new-demo.mjs . --family <another demo>` (files, shell, discovery, languages, versions, identity, trend, trend-files, hygiene, budget).
 - The portal's file budget for this demo is 250 files (`assets/` and `js/` count twice, the shell and `assets/lds/` not at all).
 - A merge into `main` publishes: it needs the owner's approval each time.
+- Since release 0.1.1 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.

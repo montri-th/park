@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.1.0",
+ "productVersion": "0.1.1",
  "updatedOn": "2026-12-25",
  "documentType": "product-brief",
  "datasetCheckedOn": "2026-11-13",
@@ -15,11 +15,11 @@
  "repository": "https://github.com/montri-th/park",
  "liveUrl": "https://montri-th.github.io/park/",
  "citymeterPagesUrl": "https://citymeter.pages.dev/park/",
- "releaseTag": "20261225-r1",
+ "releaseTag": "20261225-r2",
  "productStatement": "PRODUCT_STATEMENT.md",
  "shell": {
   "name": "citymeter-shell",
-  "version": "0.7.7"
+  "version": "0.7.8"
  },
  "builtFrom": {
   "repository": "https://github.com/montri-th/hospital",
@@ -561,7 +561,7 @@
  "delivery": {
   "site": "GitHub Pages from main /root, and the CityMETER Pages site, after the owner approves",
   "liveCheck": "npm run verify:live (after publication only)",
-  "cacheTag": "?v=20261225-r1 on every entry file and, through the import map in index.html, on every ES module; the data files take the same tag from import.meta.url",
+  "cacheTag": "?v=20261225-r2 on every entry file and, through the import map in index.html, on every ES module; the data files take the same tag from import.meta.url",
   "familyMenu": "Park joins the family menu in the family sync of the round (shell list, hub page, Pages site)"
  },
  "limitations": [

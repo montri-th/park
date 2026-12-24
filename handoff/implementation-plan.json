@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.1.0",
+ "productVersion": "0.1.1",
  "updatedOn": "2026-12-25",
  "documentType": "implementation-plan",
  "architecture": {
@@ -43,7 +43,7 @@
    "js/lang.js": "registers the data's own names and words for the English page",
    "js/lang-en.js": "the English dictionary (exact, contexts, patterns)",
    "js/navigation.js": "titles, the pictogram contract, the shell navigation",
-   "js/shell/": "citymeter-shell 0.7.7 — shared bytes (camera, map style, MapLibre guard, terrain, trend, url, i18n, header, launch); never edited here"
+   "js/shell/": "citymeter-shell 0.7.8 — shared bytes (camera, map style, MapLibre guard, terrain, trend, url, i18n, header, launch); never edited here"
   },
   "data": [
    "data/parks.json",
