@@ -41,7 +41,7 @@ npm start         # เปิด http://127.0.0.1:4173
 
 ```sh
 python3 -I scripts/build-data.py --master <ไฟล์ส่งออก xlsx> --master-sha256 <SHA-256 ในใบรับ> \
-  --frames <clone ของ montri-th/commercialdistrict>/data/provinces.geojson --read-on YYYY-MM-DD
+  --frames <clone ของ montri-th/commercialdistrict>/data/provinces.geojson --areas <ชุดร่วมของเดโม>/data/area-index.json --read-on YYYY-MM-DD
 ```
 
 ## สิ่งที่สำรวจได้

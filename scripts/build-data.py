@@ -2,7 +2,7 @@
 """CityMETER · Park — the demo's data, built from the research master and the family's province frames.
 
     python3 -I scripts/build-data.py --master <xlsx export of the research master> \
-        --frames <montri-th/commercialdistrict checkout>/data/provinces.geojson --read-on YYYY-MM-DD \
+        --frames <montri-th/commercialdistrict checkout>/data/provinces.geojson --areas <family>/data/area-index.json --read-on YYYY-MM-DD \
         [--master-sha256 <SHA-256 of the receipt>] [--out data] [--check]
 
 The master (CityMETER Park Thailand — Research Master, registry research.TH.park) stays outside the repository: only the
@@ -619,8 +619,20 @@ def build(a):
         'limitations': cfg['limitations'],
         'excludedFields': sorted(set(head) - set(cfg['published'])),
     }
+    # The English name of a district label: the family's name of the district of that exact name in the listing's
+    # province ("a/b" part by part). A label without one keeps its Thai words on the English page.
+    ai = json.load(open(a.areas, encoding='utf-8'))['areas']
+    en_of = {(p, th): en for p, th, en in zip(ai['province'], ai['name'], ai['nameEn']) if en}
+    seen_en = [set() for _ in districts]
+    for p, d in zip(cols['province'], cols['district']):
+        if d >= 0:
+            parts = [en_of.get((provinces[p]['id'], x.strip()), '') for x in districts[d].split('/')]
+            seen_en[d].add(' / '.join(parts) if all(parts) else '')
+    districts_en = [next(iter(s)) if len(s) == 1 else '' for s in seen_en]
+    meta['districtNames'] = {'source': 'CityMETER production base info (district names in English), as the demo family publishes them (data/area-index.json)',
+                             'sha256': sha256_file(a.areas), 'labels': len(districts), 'withEnglish': sum(1 for e in districts_en if e)}
     data = {'schema': SCHEMA, 'meta': meta, 'groups': [{k: g[k] for k in ('id', 'th', 'short', 'en', 'shortEn', 'series')} for g in groups],
-            'provinces': provinces, 'districts': districts, 'agencies': agencies, 'parents': parents, 'urls': urls,
+            'provinces': provinces, 'districts': districts, 'districtsEn': districts_en, 'agencies': agencies, 'parents': parents, 'urls': urls,
             # the site of each link that is not published, by listing (empty when every link is): the page names it and says why
             'sourceSites': source_sites, 'cols': cols}
     frames = {'type': 'FeatureCollection',
@@ -670,6 +682,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--master', required=True)
     ap.add_argument('--frames', required=True, help="the family's data/provinces.geojson (CityMETER · Commercial District)")
+    ap.add_argument('--areas', required=True, help="the family's data/area-index.json (district names in English)")
     ap.add_argument('--read-on', required=True, help='the day the master was exported (YYYY-MM-DD)')
     ap.add_argument('--master-sha256', default='', help='stop unless the export has this SHA-256 (the receipt)')
     ap.add_argument('--out', default=str(ROOT / 'data'))

@@ -79,8 +79,9 @@ export const heading = (kind, text, id = '') => `<h3${id ? ` id="${esc(id)}"` : 
 const provinceName = code => provinceByCode(code)?.th || code || '';
 /** "กรุงเทพมหานคร" / "จังหวัดเชียงใหม่". */
 const placeName = a => (a ? `${areaWord(a.id)}${a.name}` : '');
-/** The district the source declares, with its word: "เขตจตุจักร" / "อำเภอเมืองนครราชสีมา" ('' when the source gives none). */
-export const districtText = r => (r?.district ? `${r.province === 'BKK' ? 'เขต' : 'อำเภอ'}${r.district}` : '');
+/** The district the source declares, with its word: "เขตจตุจักร" / "อำเภอเมืองนครราชสีมา", on the English page its
+ *  English name ("Chatuchak"); '' when the source gives none. */
+export const districtText = r => (LANG === 'en' && r?.districtEn ? r.districtEn : r?.district ? `${r.province === 'BKK' ? 'เขต' : 'อำเภอ'}${r.district}` : '');
 const valueText = (v, unit) => nw(`<strong class="data-number">${num(v)}</strong> ${esc(unit.one)}`);
 const UNIT = 'รายการ';
 

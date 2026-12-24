@@ -74,11 +74,20 @@ test('the file keeps every row of the export; the count rule is the master’s o
   assert.equal(meta.countRule.th, config.countRuleTh);
 });
 
+test('districts: the label the source declares, with the family’s English name of that district; one label has none', () => {
+  const {raw, data} = load();
+  assert.equal(raw.districtsEn.length, raw.districts.length);
+  assert.deepEqual(raw.districts.filter((d, i) => !raw.districtsEn[i]), ['เวียงเก่า'], 'the family’s area index does not hold this district');
+  assert.ok(raw.districtsEn.every(d => !/[\u0E00-\u0E7F]/.test(d)));
+  assert.equal(data.rows.find(r => r.province === 'BKK' && r.district === 'จตุจักร').districtEn, 'Chatuchak');
+  assert.equal(raw.meta.districtNames.withEnglish, 739);
+});
+
 test('every row: a known group, a province of the frames, words for each code, and nothing the rights gate keeps out', () => {
   const {raw, data} = load();
   const groupIds = new Set(data.groups.map(g => g.id));
   const published = new Set(['id', 'name', 'nameEn', 'index', 'group', 'groupId', 'series', 'cohort', 'review', 'reasons', 'role', 'total', 'related', 'parentName', 'access', 'operating',
-    'province', 'area', 'district', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'pointReadOn', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack']);
+    'province', 'area', 'district', 'districtEn', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'pointReadOn', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack']);
   for (const r of data.rows) {
     assert.match(r.id, /^PRK-[A-Z]+-[0-9a-z]+$/, `${r.id}: the master's record id`);
     assert.ok(r.name, `${r.id} has a name`);

@@ -146,7 +146,7 @@ Six groups from the register's `scope_family` (`scripts/dataset.json` `groups`),
 
 ```sh
 python3 -I scripts/build-data.py --master <xlsx export of the research master> --master-sha256 <SHA-256 of the receipt> \
-  --frames <montri-th/commercialdistrict checkout>/data/provinces.geojson --read-on YYYY-MM-DD
+  --frames <montri-th/commercialdistrict checkout>/data/provinces.geojson --areas <family>/data/area-index.json --read-on YYYY-MM-DD
 python3 -I scripts/build-data.py --master … --frames … --read-on YYYY-MM-DD --check   # compare with data/ without writing
 ```
 
