@@ -137,7 +137,7 @@ Six groups from the register's `scope_family` (`scripts/dataset.json` `groups`),
 
 ## 12. Research follow-ups (reported, not patched in `data/`)
 
-- 1,908 listings wait first for evidence of public use. 1,752 of them are listings of the older base that also need evidence of current use; 135 are on an agency's current list and need the access evidence alone; 21 carry a further hold. The evidence belongs in the register's access and operating columns, with its source.
+- 1,908 listings wait first for evidence of public use. 135 of them are on an agency's list and need the access evidence alone; 1,755 also need evidence of current use (1,752 listings of the older base and 3 with only a redevelopment on record); 18 also carry an access hold that the register has to lift. The evidence belongs in the register's access and operating columns, with its source.
 - 105 possible parts or projects have no parent record id; one part names a parent candidate the register has not accepted.
 - No row has a physical-site id yet.
 - 11 source coordinates lie outside their listing's province (2 km to 77 km), 5 are not written in decimal degrees and 1 is held in the point log: `data/build-report.json` `checks.pointsLeftOut` lists the ids.
