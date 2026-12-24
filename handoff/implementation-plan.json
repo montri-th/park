@@ -193,7 +193,7 @@
     "js/panel.js"
    ],
    "acceptanceCriteria": [
-    "12 reference points, 1,297 positions not verified, each inside its province",
+    "57 reference points, 1,297 positions not verified, each inside its province",
     "the open mark and its label; no Street View at a position that is not verified",
     "points left out are reported with the reason"
    ],
@@ -347,7 +347,7 @@
   {
    "id": "A7",
    "scenario": "points",
-   "expected": "12 reference + 1,297 not verified + 918 none; each drawn point inside its province",
+   "expected": "57 reference + 1,297 not verified + 873 none; each drawn point inside its province",
    "verificationType": "unit (tests/data.test.js)"
   },
   {

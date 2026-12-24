@@ -199,7 +199,7 @@ test('4 · a point the register has not selected carries the “position not ver
 test('4 · a point outside its listing’s province, a point the register holds and a value that is not a coordinate are never drawn', () => {
   const {data, report} = load();
   const left = report.checks.pointsLeftOut, byId = new Map(data.rows.map(r => [r.id, r]));
-  assert.ok(left.outsideProvince.length > 0 && left.heldByMaster.length > 0);
+  assert.ok(left.outsideProvince.length > 0 && left.notDecimalDegrees.length > 0 && Array.isArray(left.heldByMaster));
   for (const id of [...left.outsideProvince.map(x => x.id), ...left.heldByMaster, ...left.notDecimalDegrees, ...left.invalidPerMaster, ...left.incompletePair, ...left.outsideThailand]) {
     assert.equal(hasPoint(byId.get(id)), false, id);
     assert.equal(byId.get(id).point, '', id);

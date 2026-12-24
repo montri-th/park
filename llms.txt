@@ -8,7 +8,7 @@ What one figure means:
 - does not pass yet = every other listing (2,146): 2,131 wait for a check (รอตรวจ) with the reason, mostly no evidence yet of public use (1,858), and 15 the register has settled as not added (ไม่นับเพิ่ม: a part of another park, a second listing, another kind of place). Waiting does not say the place is not a park or is closed.
 - every listing is shown, at the owner's request, each with its status; the headline always gives both numbers.
 - area total = listings added once (2,107). A listing the register marks as a part of another park, a possible part or project, a second listing or another kind of place (120) is shown with that label and never added.
-- point = either a reference point the register selected inside the park's own OpenStreetMap area (12, filled symbol) or the coordinate the listing's source gives, position not verified (1,297, open symbol). 918 listings have no point. A point is never an entrance or a boundary.
+- point = either a reference point the register selected inside the park's own OpenStreetMap area (57, filled symbol) or the coordinate the listing's source gives, position not verified (1,297, open symbol). 873 listings have no point. A point is never an entrance or a boundary.
 - province and district = the labels the source declares; no boundary membership is computed.
 - colour = the LDS 0.9.7 count scale, all 41 samples by rank among the provinces on screen; a measured zero is outlined, a province without a listing is no data, never zero.
 - area context = children aged 0–14 in the civil register of the country or a province over time, read from CityMETER · Administrative Area: people registered in the area, never visitors or users of a park.

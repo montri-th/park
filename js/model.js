@@ -181,6 +181,8 @@ export function decodeDataset(json, index) {
       longitude: placed ? lon : null, latitude: placed ? lat : null,
       point: placed ? kinds[c.pt?.[i]] || '' : '',
       pointRef: c.ptRef[i] >= 0 ? urls[c.ptRef[i]] || '' : '',
+      // The day this listing's reference point was read (the register adds points in rounds).
+      pointReadOn: M.points?.reference?.readDays?.[c.ptRead?.[i]]?.day || '',
       opened: c.opened[i] || '',
       // The day the register last checked this row's evidence (it checks in rounds; every row keeps its own day).
       checkedOn: M.checkedDays?.[c.checked?.[i]]?.day || M.checkedOn || '',

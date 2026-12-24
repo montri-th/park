@@ -1,14 +1,14 @@
 {
  "schema": "citymeter-park-build/2",
  "readOn": "2026-12-25",
- "masterExportSha256": "1f7206d9968cbf895eea81ac546e707c4e5d755b8a86f7f047598b665805927b",
+ "masterExportSha256": "890ba6b6b708baf3f03ad39d449dc2411181fb072df55e7bcc3437d042d68aee",
  "masterTitle": "CityMETER Park Thailand — Research Master",
  "tabs": {
   "02_PARKS": 2227,
   "MCP_COUNT_VIEW": 81,
   "MCP_DECISIONS": 2146,
   "24_REVIEW_315": 315,
-  "GEOCODE_LOG": 13
+  "GEOCODE_LOG": 58
  },
  "framesSha256": "9f5b57efb0219b7bfe8428f4e32db414e4d2977538010b06e223bd05e6a8ce62",
  "counts": {
@@ -258,11 +258,11 @@
    }
   },
   "placed": {
-   "all": 1309,
-   "none": 918,
+   "all": 1354,
+   "none": 873,
    "reference": {
-    "n": 12,
-    "counted": 12,
+    "n": 57,
+    "counted": 57,
     "review": 0
    },
    "source": {
@@ -425,9 +425,7 @@
     }
    ],
    "outsideThailand": [],
-   "heldByMaster": [
-    "PRK-DLA-12103"
-   ],
+   "heldByMaster": [],
    "notDecimalDegrees": [
     "PRK-DLA-29713",
     "PRK-DLA-23243",
@@ -450,7 +448,7 @@
     "PRK-DLA-05506",
     "PRK-DLA-05520"
    ],
-   "notCollected": 890
+   "notCollected": 846
   },
   "namesNormalised": 39,
   "linksDropped": 0,

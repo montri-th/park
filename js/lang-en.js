@@ -380,6 +380,7 @@ export default {
     [re(`อ่านทะเบียน ${DAY}`), (m, t) => `register read ${t.date(m[1])}`],
     [re(`พิกัดตามแหล่ง ${DAY}`), (m, t) => `source coordinates, data of ${t.date(m[1])}`],
     [re(`จุดอ้างอิง OpenStreetMap ${DAY}`), (m, t) => `OpenStreetMap reference points, ${t.date(m[1])}`],
+    [/^จุดอ้างอิง OpenStreetMap (\d{1,2} [^ ]+(?: \d{4})? – \d{1,2} [^ ]+ \d{4})$/, (m, t) => `OpenStreetMap reference points, ${t.date(m[1])}`],
     [re('จุดอ้างอิง OpenStreetMap'), 'OpenStreetMap reference points'],
   ],
 };

@@ -114,10 +114,10 @@ export const statusLine = r => statusParts(r).join(' · ');
  * the source part when the view shows them; the date part says when the register checked its evidence (`checked`: the
  * day of the one listing on view; otherwise the first and the last day of its rounds) and when its export was read.
  */
-export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = '', checked = ''} = {}) {
+export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = '', checked = '', pointRead = ''} = {}) {
   const meta = ctx.meta || {};
   const sources = ['ทะเบียนวิจัย CityMETER Park', 'data.go.th · กทม. · หน่วยงานที่ดูแลสวน',
-    points ? `จุดอ้างอิง OpenStreetMap ${thaiDate(meta.points?.reference?.readOn || '')}`.trim() : '',
+    points ? `จุดอ้างอิง OpenStreetMap ${pointRead ? thaiDate(pointRead) : thaiDateRange(meta.points?.reference?.readFrom || '', meta.points?.reference?.readOn || '')}`.trim() : '',
     unverified ? `พิกัดตามแหล่ง ${thaiDate(meta.points?.source?.snapshot || '')}`.trim() : '',
     // Children aged 0–14 in the area: Administrative Area's files name their source and the day they were read.
     trend].filter(Boolean);
@@ -387,7 +387,7 @@ export function renderPark(d, ctx = {}) {
       : `<span class="fact-chip is-quiet">${esc(pointWord(r))}</span>`;
   const credit = meta.points?.reference?.credit || null;
   const point = verified
-    ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">จุดอ้างอิงในพื้นที่สวน${r.pointRef ? ` · ${link(r.pointRef, 'OpenStreetMap')}` : ' · OpenStreetMap'}${credit?.url ? ` · ${link(credit.url, credit.text)}` : ''}${meta.points?.reference?.readOn ? ` · ${nw(esc(thaiDate(meta.points.reference.readOn)))}` : ''}</span>`
+    ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">จุดอ้างอิงในพื้นที่สวน${r.pointRef ? ` · ${link(r.pointRef, 'OpenStreetMap')}` : ' · OpenStreetMap'}${credit?.url ? ` · ${link(credit.url, credit.text)}` : ''}${r.pointReadOn ? ` · ${nw(esc(thaiDate(r.pointReadOn)))}` : ''}</span>`
     : placed ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">${esc(POINT_WORDS.source)} · พิกัดตามที่แหล่งระบุ · ${meta.points?.source?.snapshot ? `${nw(`ข้อมูลแหล่ง ${esc(thaiDate(meta.points.source.snapshot))}`)} · ` : ''}ทะเบียนวิจัยยังไม่ได้ตรวจ</span>`
       : '<span>ไม่มีหมุด · อยู่ในจังหวัดตามที่แหล่งระบุ</span>';
   const sources = [r.sources.map(u => link(u, hostOf(u))).filter(Boolean).join(' · '), withheldSites(r.sourceSites)].filter(Boolean).join('<br>');
@@ -421,7 +421,7 @@ export function renderPark(d, ctx = {}) {
       </details>
     </section>
     ${parts}
-    ${provenance(ctx, place, {points: verified, unverified: placed && !verified, checked: r.checkedOn})}`;
+    ${provenance(ctx, place, {points: verified, unverified: placed && !verified, checked: r.checkedOn, pointRead: r.pointReadOn})}`;
 }
 
 /* ---------- Active filter chips ---------- */

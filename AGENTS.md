@@ -4,7 +4,7 @@ Release 0.1.0 (2026-12-25), at the owner's request for a demo web of every datas
 
 Release 0.1.1 (2026-12-25): citymeter-shell 0.7.8: the dataset picker lists this demo and the six others that joined with it.
 
-Release 0.1.2 (2026-12-25): 50 more listings pass the register's count rule (31 → 81) because an official page now says who may use them; every listing says the day the register checked it, and a view of many says the first and the last day.
+Release 0.1.2 (2026-12-25): 50 more listings pass the register's count rule (31 → 81) because an official page now says who may use them; every listing says the day the register checked it, and a view of many says the first and the last day. 45 of them got a reference point from OpenStreetMap (12 → 57); a listing says the day its own point was read, and the newest row of the register's point log decides whether a point is held.
 
 This repository is the “living places” kind of the CityMETER demo family: the code of CityMETER · Hospital 0.7.1 (montri-th/hospital @ 54d5cb2) carried to parks with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`, version 1.1.2): the same layout, camera, panels, map code and family rules. Read the AGENTS.md of Hospital for the history behind each family rule. What belongs to this dataset is in `scripts/dataset.json`, `scripts/build-data.py`, `data/`, `js/model.js`, `js/profile-model.js`, `js/panel.js`, `js/lang-en.js`, `js/trend-view.js` and the documents.
 

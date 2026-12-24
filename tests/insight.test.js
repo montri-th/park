@@ -100,12 +100,12 @@ test('profiles: a province’s total, rank and share among the provinces of the 
   const {data, index} = load();
   const all = filterRows(data.rows), counted = filterRows(data.rows, {cohort: 'counted'}), review = filterRows(data.rows, {cohort: 'review'});
   const o = buildOverview(all, index, {groups: data.groups, reasons: data.reasons});
-  assert.deepEqual([o.listed, o.count, o.extra, o.counted, o.review, o.points, o.verified, o.unverified, o.provinces], [2227, 2107, 120, 81, 2146, 1309, 12, 1297, 77]);
+  assert.deepEqual([o.listed, o.count, o.extra, o.counted, o.review, o.points, o.verified, o.unverified, o.provinces], [2227, 2107, 120, 81, 2146, 1354, 57, 1297, 77]);
   assert.deepEqual(o.ranking.slice(0, 2).map(a => [a.id, a.value]), [['BKK', 144], ['NMA', 90]]);
   assert.equal(o.ranking.length, 77);
   assert.deepEqual(rankAreas(all, index).map(a => a.id), o.ranking.map(a => a.id));
   const bkk = buildAreaProfile(all, 'BKK', index, data.groups, {reasons: data.reasons});
-  assert.deepEqual([bkk.listed, bkk.count, bkk.extra, bkk.counted, bkk.rank, bkk.rankOf, Math.round(bkk.share), bkk.coverageState, bkk.points, bkk.verified], [148, 144, 4, 69, 1, 77, 7, 'measured', 12, 12]);
+  assert.deepEqual([bkk.listed, bkk.count, bkk.extra, bkk.counted, bkk.rank, bkk.rankOf, Math.round(bkk.share), bkk.coverageState, bkk.points, bkk.verified], [148, 144, 4, 69, 1, 77, 7, 'measured', 52, 52]);
   assert.deepEqual([bkk.scopeCount, bkk.scopeListed], [2107, 2227]);
   assert.equal(bkk.byGroup.reduce((s, g) => s + g.count, 0), 148, 'the type bars list every listing of the province');
   assert.equal(bkk.reasons.reduce((s, x) => s + x.count, 0), 148 - 69);

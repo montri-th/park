@@ -69,7 +69,9 @@ test('every panel view ends with one provenance line — dataset · source · da
   }
   const v = views();
   // A view names the source of the points it shows, by kind, with its date; a view without them does not.
-  assert.ok(text(v.reference).includes(`จุดอ้างอิง OpenStreetMap ${thaiDate(data.meta.points.reference.readOn)}`) && !text(v.reference).includes('พิกัดตามแหล่ง'));
+  // One listing says the day its own point was read; a view of many says the first and the last day of the rounds.
+  assert.ok(data.meta.points.reference.readDays.some(x => text(v.reference).includes(`จุดอ้างอิง OpenStreetMap ${thaiDate(x.day)} `)) && !text(v.reference).includes('พิกัดตามแหล่ง'));
+  assert.ok(text(v.overview).includes(`จุดอ้างอิง OpenStreetMap ${thaiDateRange(data.meta.points.reference.readFrom, data.meta.points.reference.readOn)}`));
   assert.ok(text(v.source).includes(`พิกัดตามแหล่ง ${thaiDate(data.meta.points.source.snapshot)}`) && !text(v.source).includes('จุดอ้างอิง OpenStreetMap'));
   assert.ok(!/จุดอ้างอิง OpenStreetMap|พิกัดตามแหล่ง/.test(text(v.plain)));
   assert.ok(text(v.overview).includes('จุดอ้างอิง OpenStreetMap') && text(v.overview).includes('พิกัดตามแหล่ง'));
@@ -88,8 +90,8 @@ test('first screen: the register’s two numbers, what the rest wait for, the re
   assert.ok(o.includes('ข้อค้นพบ 2,227 รายการในทะเบียนวิจัย 81 ผ่านเกณฑ์นับ'), o.slice(0, 200));
   assert.ok(o.includes('อีก 2,146 รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858 รายการ'), o.slice(0, 300));
   assert.ok(o.includes('จังหวัดที่มีรายการมากที่สุด: กรุงเทพมหานคร 144 จาก 2,107 รายการ (7%) · รองลงมา นครราชสีมา 90 รายการ'), o.slice(0, 500));
-  assert.ok(/2,227 รายการ .*81 ผ่านเกณฑ์นับ .*77 จังหวัด .*1,309 มีหมุด/.test(o), o.slice(0, 700));
-  assert.ok(html.includes('title="จุดอ้างอิง 12 · ตำแหน่งยังไม่ยืนยัน 1,297 · ไม่มีหมุด 918 รายการ"'), 'the pin tile says how many positions are verified');
+  assert.ok(/2,227 รายการ .*81 ผ่านเกณฑ์นับ .*77 จังหวัด .*1,354 มีหมุด/.test(o), o.slice(0, 700));
+  assert.ok(html.includes('title="จุดอ้างอิง 57 · ตำแหน่งยังไม่ยืนยัน 1,297 · ไม่มีหมุด 873 รายการ"'), 'the pin tile says how many positions are verified');
   // The reasons stand right after the figures, before the ranking: the listings that wait are not behind a switch.
   assert.ok(html.indexOf('reason-section') > html.indexOf('class="metrics"') && html.indexOf('reason-section') < html.indexOf('rank-title'));
   assert.ok(o.includes('เหตุผลที่ยังไม่ผ่านเกณฑ์นับ') && o.includes('ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858') && o.includes('รอตรวจประเภทและการเข้าใช้ 126'));
@@ -136,7 +138,7 @@ test('a province: its total with rank and share, how many pass, its reasons, typ
   const html = areaOf('BKK'), t = text(html);
   assert.ok(t.includes('จังหวัด กรุงเทพมหานคร') && t.includes('Bangkok'));
   assert.ok(t.includes('อันดับ 1 จาก 77 จังหวัด'));
-  assert.ok(/144 รายการ .*69 ผ่านเกณฑ์นับ .*7% ของยอดทั้งประเทศ .*12 มีหมุด/.test(t), t.slice(0, 500));
+  assert.ok(/144 รายการ .*69 ผ่านเกณฑ์นับ .*7% ของยอดทั้งประเทศ .*52 มีหมุด/.test(t), t.slice(0, 500));
   assert.ok(html.includes('title="144 จาก 2,107 รายการ"'), 'the share tile carries its numerator and denominator: what the area totals add up to, never every listing');
   assert.ok(!t.includes('% ของรายการในทะเบียนวิจัย'), 'the share is never said to be of the 2,227 listings');
   assert.ok(html.includes('title="ยอดพื้นที่ 144 รายการ · อีก 4 รายการแสดงในรายชื่อ ไม่รวมในยอด"'));

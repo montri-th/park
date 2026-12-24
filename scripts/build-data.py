@@ -330,7 +330,10 @@ def build(a):
         sys.exit('scripts/dataset.json: point.kinds must name the selected kind, then the unverified kind')
     accepted_operating = set(rule['all']['operating_status'])
     known_status = set(pt['accepted'][pt['status']]) | set(un['when'][pt['status']]) | set(pt['none'])
-    held_points = {text(r.get(un['heldBy']['id'])) for r in point_log if text(r.get(un['heldBy']['column'])) in un['heldBy']['values']}
+    # The point log is a ledger, one row per decision: a listing's newest row counts (a source point held in one round
+    # may give way to a reference point in a later one).
+    newest_log = {text(r.get(un['heldBy']['id'])): text(r.get(un['heldBy']['column'])) for r in point_log}
+    held_points = {rid for rid, state in newest_log.items() if state in un['heldBy']['values']}
     related_by_review = {text(r.get(at['related']['reviewId'])): text(r.get(at['related']['reviewColumn'])) for r in review_rows if text(r.get(at['related']['reviewColumn']))}
 
     def group_of(r):
@@ -372,7 +375,7 @@ def build(a):
         return lookup[value]
 
     cols = {k: [] for k in ['key', 'name', 'nameEn', 'province', 'district', 'agency', 'group', 'cohort', 'review', 'reasons', 'role', 'related',
-                             'parentName', 'access', 'operating', 'lat', 'lon', 'pt', 'ptRef', 'opened', 'checked', 'src']}
+                             'parentName', 'access', 'operating', 'lat', 'lon', 'pt', 'ptRef', 'ptRead', 'opened', 'checked', 'src']}
     report = Counter()
     review_primary, review_any = Counter(), Counter()
     group_counts = {'all': Counter(), 'counted': Counter(), 'review': Counter()}
@@ -464,6 +467,7 @@ def build(a):
         # ---- the point: the one the master selected, else the coordinate the source gives (position not verified) ----
         lat = lon = None
         ref = -1
+        read = ''
         kind = 0
         status = text(r.get(pt['status']))
         if status not in known_status:
@@ -483,7 +487,10 @@ def build(a):
             lat, lon = round(y, 7), round(x, 7)
             refs = [u for u in public_urls(r.get(pt['columns']['ref']))[0] if re.match(rf"^https://{re.escape(pt['refHost'])}/", u)]
             ref = index(refs[0], urls, url_ix) if refs else -1
-            point_days[day(r.get(pt['columns']['readOn']))] += 1
+            read = day(r.get(pt['columns']['readOn']))
+            if not read:
+                sys.exit(f'{rid}: an accepted point without the day it was read')
+            point_days[read] += 1
         elif selected != (None, None):
             sys.exit(f'{rid}: selected coordinates under the status {status!r}, which the builder does not accept')
         elif holds_all(r, un['when']):
@@ -555,10 +562,14 @@ def build(a):
         cols['lon'].append(lon)
         cols['pt'].append(kind)
         cols['ptRef'].append(ref)
+        cols['ptRead'].append(read)
         cols['opened'].append(opened)
         cols['checked'].append(checked_days.index(day(r.get('checked_on'))))
         cols['src'].append([index(u, urls, url_ix) for u in links])
 
+    # Reference points are read in rounds too: a listing keeps the day of its own point.
+    read_days = sorted(point_days)
+    cols['ptRead'] = [read_days.index(d) if d else -1 for d in cols['ptRead']]
     if snapshot_days and (len(snapshot_days) != 1 or '' in snapshot_days):
         sys.exit(f'The source coordinates do not carry one snapshot day: {dict(snapshot_days)}')
     if set(left_out['heldByMaster']) != held_points:
@@ -595,7 +606,8 @@ def build(a):
         'points': {
             'placed': sum(placed.values()), 'none': n - sum(placed.values()),
             pt['kind']: {'n': placed[pt['kind']], 'counted': points[pt['kind']]['counted'], 'review': points[pt['kind']]['review'],
-                         'readOn': max(point_days) if point_days else '', 'source': 'OpenStreetMap', 'credit': pt['credit']},
+                         'readFrom': read_days[0] if read_days else '', 'readOn': read_days[-1] if read_days else '',
+                         'readDays': [{'day': d, 'rows': point_days[d]} for d in read_days], 'source': 'OpenStreetMap', 'credit': pt['credit']},
             un['kind']: {'n': placed[un['kind']], 'counted': points[un['kind']]['counted'], 'review': points[un['kind']]['review'],
                          'snapshot': next(iter(snapshot_days), '')},
         },
