@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.1.1",
+ "productVersion": "0.1.2",
  "updatedOn": "2026-12-25",
  "documentType": "implementation-plan",
  "architecture": {
@@ -133,7 +133,7 @@
     "tests/data.test.js"
    ],
    "acceptanceCriteria": [
-    "31 ids by columns = the count view",
+    "81 ids by columns = the count view",
     "every other row has a reason; the reasons agree with the decision table"
    ],
    "status": "done"
@@ -317,13 +317,13 @@
   {
    "id": "A2",
    "scenario": "default view",
-   "expected": "every listing: 2,227; status filter splits 31 / 2,196 (2,181 wait for a check, 15 settled as not added)",
+   "expected": "every listing: 2,227; status filter splits 81 / 2,146 (2,131 wait for a check, 15 settled as not added)",
    "verificationType": "unit (tests/data.test.js, tests/ruling.test.js)"
   },
   {
    "id": "A3",
    "scenario": "headline",
-   "expected": "2,227 รายการในทะเบียนวิจัย · 31 ผ่านเกณฑ์นับ, under any status or reason filter",
+   "expected": "2,227 รายการในทะเบียนวิจัย · 81 ผ่านเกณฑ์นับ, under any status or reason filter",
    "verificationType": "unit (tests/views.test.js, tests/ruling.test.js)"
   },
   {

@@ -26,8 +26,8 @@ test('first finding (snapshot fixture): the province with the most listings, its
   // The same reading over the listings that pass the count rule: its own total, never mixed with the rest.
   const counted = filterRows(data.rows, {cohort: 'counted'});
   const c = summarizeAreaInsight(counted, index);
-  assert.deepEqual(c.areas.map(x => [x.id, x.value]), [['BKK', 22]]);
-  assert.deepEqual([c.value, c.total, Math.round(c.share), c.areaCount], [22, 31, 71, 9]);
+  assert.deepEqual(c.areas.map(x => [x.id, x.value]), [['BKK', 69]]);
+  assert.deepEqual([c.value, c.total, Math.round(c.share), c.areaCount], [69, 81, 85, 12]);
   assert.deepEqual([c.next.id, c.next.value], ['NWT', 2]);
 });
 
@@ -83,10 +83,10 @@ test('province model: EVID-05 — a province without a listing of the reading is
   assert.deepEqual([all.ramp.min, all.ramp.max, all.ramp.steps], [4, 144, 41]);
   assert.equal(all.byId.get('BKK').fill, COUNT_SCALE.lut[40], 'Bangkok (the maximum) closes the ramp on sample 40');
   assert.equal(all.unit, 'รายการ');
-  // Under the status “passes the count rule”: nine provinces measured, the other 68 not covered yet (the hatch).
+  // Under the status “passes the count rule”: twelve provinces measured, the other 65 not covered yet (the hatch).
   const counted = buildAreaModel(filterRows(data.rows, {cohort: 'counted'}), index);
-  assert.deepEqual([counted.zeroCount, counted.noDataCount, counted.areas.filter(a => a.state === 'measured').length], [0, 68, 9]);
-  assert.deepEqual([counted.ramp.min, counted.ramp.max], [1, 22]);
+  assert.deepEqual([counted.zeroCount, counted.noDataCount, counted.areas.filter(a => a.state === 'measured').length], [0, 65, 12]);
+  assert.deepEqual([counted.ramp.min, counted.ramp.max], [1, 69]);
   for (const a of counted.areas) {
     if (a.value > 0) { assert.equal(a.state, 'measured'); assert.match(a.fill, /^#[0-9A-F]{6}$/i); }
     else { assert.equal(a.state, 'no_data'); assert.equal(a.fill, null, `${a.id}: no ramp colour without a listing`); }
@@ -100,24 +100,24 @@ test('profiles: a province’s total, rank and share among the provinces of the 
   const {data, index} = load();
   const all = filterRows(data.rows), counted = filterRows(data.rows, {cohort: 'counted'}), review = filterRows(data.rows, {cohort: 'review'});
   const o = buildOverview(all, index, {groups: data.groups, reasons: data.reasons});
-  assert.deepEqual([o.listed, o.count, o.extra, o.counted, o.review, o.points, o.verified, o.unverified, o.provinces], [2227, 2107, 120, 31, 2196, 1309, 12, 1297, 77]);
+  assert.deepEqual([o.listed, o.count, o.extra, o.counted, o.review, o.points, o.verified, o.unverified, o.provinces], [2227, 2107, 120, 81, 2146, 1309, 12, 1297, 77]);
   assert.deepEqual(o.ranking.slice(0, 2).map(a => [a.id, a.value]), [['BKK', 144], ['NMA', 90]]);
   assert.equal(o.ranking.length, 77);
   assert.deepEqual(rankAreas(all, index).map(a => a.id), o.ranking.map(a => a.id));
   const bkk = buildAreaProfile(all, 'BKK', index, data.groups, {reasons: data.reasons});
-  assert.deepEqual([bkk.listed, bkk.count, bkk.extra, bkk.counted, bkk.rank, bkk.rankOf, Math.round(bkk.share), bkk.coverageState, bkk.points, bkk.verified], [148, 144, 4, 22, 1, 77, 7, 'measured', 12, 12]);
+  assert.deepEqual([bkk.listed, bkk.count, bkk.extra, bkk.counted, bkk.rank, bkk.rankOf, Math.round(bkk.share), bkk.coverageState, bkk.points, bkk.verified], [148, 144, 4, 69, 1, 77, 7, 'measured', 12, 12]);
   assert.deepEqual([bkk.scopeCount, bkk.scopeListed], [2107, 2227]);
   assert.equal(bkk.byGroup.reduce((s, g) => s + g.count, 0), 148, 'the type bars list every listing of the province');
-  assert.equal(bkk.reasons.reduce((s, x) => s + x.count, 0), 148 - 22);
+  assert.equal(bkk.reasons.reduce((s, x) => s + x.count, 0), 148 - 69);
   assert.deepEqual(bkk.rows.map(r => r.id), orderRows(all.filter(r => r.province === 'BKK')).map(r => r.id));
   // Under one status: what the other status holds in the province, beside the reading and never added to it.
   const passBkk = buildAreaProfile(counted, 'BKK', index, data.groups, {reasons: data.reasons, otherRows: review});
-  assert.deepEqual([passBkk.count, passBkk.rank, passBkk.rankOf, Math.round(passBkk.share), passBkk.elsewhere], [22, 1, 9, 71, 126]);
+  assert.deepEqual([passBkk.count, passBkk.rank, passBkk.rankOf, Math.round(passBkk.share), passBkk.elsewhere], [69, 1, 12, 85, 79]);
   // A province without a listing that passes: not covered yet under that status, with the other listings named.
-  const cmi = buildAreaProfile(counted, 'CMI', index, data.groups, {reasons: data.reasons, otherRows: review});
-  assert.deepEqual([cmi.count, cmi.listed, cmi.rank, cmi.coverageState], [0, 0, null, 'no_data']);
-  assert.ok(cmi.elsewhere > 0);
-  assert.equal(cmi.scopeCount, 31);
+  const cri = buildAreaProfile(counted, 'CRI', index, data.groups, {reasons: data.reasons, otherRows: review});
+  assert.deepEqual([cri.count, cri.listed, cri.rank, cri.coverageState], [0, 0, null, 'no_data']);
+  assert.ok(cri.elsewhere > 0);
+  assert.equal(cri.scopeCount, 81);
   assert.equal(buildAreaProfile(all, 'nowhere', index, data.groups), null);
   // A listing's detail keeps the row as the model gives it, with the listings the register ties to it.
   const parent = data.rows.find(r => r.related).related;

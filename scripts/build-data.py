@@ -372,7 +372,7 @@ def build(a):
         return lookup[value]
 
     cols = {k: [] for k in ['key', 'name', 'nameEn', 'province', 'district', 'agency', 'group', 'cohort', 'review', 'reasons', 'role', 'related',
-                             'parentName', 'access', 'operating', 'lat', 'lon', 'pt', 'ptRef', 'opened', 'src']}
+                             'parentName', 'access', 'operating', 'lat', 'lon', 'pt', 'ptRef', 'opened', 'checked', 'src']}
     report = Counter()
     review_primary, review_any = Counter(), Counter()
     group_counts = {'all': Counter(), 'counted': Counter(), 'review': Counter()}
@@ -381,7 +381,11 @@ def build(a):
     points = {k: Counter() for k in kind_ids}
     near_border, renamed = [], 0
     left_out = {'outsideProvince': [], 'outsideThailand': [], 'heldByMaster': [], 'notDecimalDegrees': [], 'invalidPerMaster': [], 'incompletePair': [], 'notCollected': 0}
-    checked_on, point_days, snapshot_days, kinds_differ = Counter(), Counter(), Counter(), []
+    # The day the register last checked each row's evidence (a row keeps its own day; the page shows it).
+    checked_on, point_days, snapshot_days, kinds_differ = Counter(day(r.get('checked_on')) for r in parks), Counter(), Counter(), []
+    if '' in checked_on:
+        sys.exit(f'{checked_on[""]} records carry no day of the check')
+    checked_days = sorted(checked_on)
     decision_words = {'public_access_not_evidenced': 'access', 'historical_or_project_operation_hold': 'historical',
                       'native_eligibility_category_access_review': 'category', 'native_eligibility_held_component_or_project': 'component',
                       'native_eligibility_component_non_additive': 'component', 'native_eligibility_identity_review': 'identity',
@@ -531,7 +535,6 @@ def build(a):
             links_withheld[why].append(rid)
         if withheld:
             source_sites[rid] = [site for site, _ in withheld]
-        checked_on[day(r.get('checked_on'))] += 1
 
         cols['key'].append(rid)
         cols['name'].append(name)
@@ -553,10 +556,9 @@ def build(a):
         cols['pt'].append(kind)
         cols['ptRef'].append(ref)
         cols['opened'].append(opened)
+        cols['checked'].append(checked_days.index(day(r.get('checked_on'))))
         cols['src'].append([index(u, urls, url_ix) for u in links])
 
-    if len(checked_on) != 1 or '' in checked_on:
-        sys.exit(f'The records were not all checked on one day: {dict(checked_on)}')
     if snapshot_days and (len(snapshot_days) != 1 or '' in snapshot_days):
         sys.exit(f'The source coordinates do not carry one snapshot day: {dict(snapshot_days)}')
     if set(left_out['heldByMaster']) != held_points:
@@ -583,7 +585,9 @@ def build(a):
         'dataset': cfg['datasetName'], 'datasetTh': cfg['nameTh'], 'registryId': cfg['registryId'], 'registryRole': f"{cfg['registryGroup']} · TH",
         'productId': cfg['productId'], 'datasetKey': cfg['datasetKey'],
         'master': {'title': cfg['masterTitle'], 'tab': tabs['parks'], 'rows': n, 'exportSha256': master_sha, 'exportedOn': a.read_on},
-        'checkedOn': next(iter(checked_on)), 'defaultView': cfg['defaultView'],
+        # The register checks its rows in rounds: the first and the last day, and how many rows carry each day.
+        'checkedOn': checked_days[-1], 'checkedFrom': checked_days[0], 'checkedDays': [{'day': d, 'rows': checked_on[d]} for d in checked_days],
+        'defaultView': cfg['defaultView'],
         'records': n, 'counted': counted_n, 'review': n - counted_n, 'inTotals': in_totals, 'notInTotals': n - in_totals,
         'countRule': {'th': cfg['countRuleTh'], 'en': cfg['countRuleEn'], 'unit': policy.get('count_unit', ''), 'master': policy.get('count_eligibility', '')},
         'provinces': {'frames': len(provinces), 'all': len(province_counts['all']), 'totals': len(province_counts['totals']),

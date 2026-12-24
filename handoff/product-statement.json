@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.1.1",
+ "productVersion": "0.1.2",
  "updatedOn": "2026-12-25",
  "documentType": "product-statement",
  "dataset_id": "research.TH.park",
@@ -84,15 +84,15 @@
   "ทุกตัวเลขบอก ชุดข้อมูล · แหล่ง · วันที่ · ขอบเขต"
  ],
  "firstFinding": {
-  "evidence": "Observed fact (the research register as read on 2026-12-24; a fixture, recomputed by the page)",
+  "evidence": "Observed fact (the research register as read on 2026-12-25; a fixture, recomputed by the page)",
   "listings": 2227,
-  "passCountRule": 31,
-  "notPassing": 2196,
-  "waitForCheck": 2181,
+  "passCountRule": 81,
+  "notPassing": 2146,
+  "waitForCheck": 2131,
   "settledNotAdded": 15,
   "firstReason": {
    "id": "access",
-   "listings": 1908
+   "listings": 1858
   },
   "inAreaTotals": 2107,
   "leadingProvince": {
@@ -126,9 +126,10 @@
    "title": "CityMETER Park Thailand — Research Master",
    "tab": "02_PARKS",
    "rows": 2227,
-   "exportSha256": "0717a8916b360714c8460556fa8dfa3d15f58cb43b9b1be83b5c2768c1debb84",
-   "exportedOn": "2026-12-24",
-   "checkedOn": "2026-11-13"
+   "exportSha256": "1f7206d9968cbf895eea81ac546e707c4e5d755b8a86f7f047598b665805927b",
+   "exportedOn": "2026-12-25",
+   "checkedOn": "2026-12-25",
+   "checkedFrom": "2026-11-13"
   },
   "method": "DATA_METHOD.md"
  },

@@ -50,7 +50,12 @@ test('the file keeps every row of the export; the count rule is the master’s o
   assert.equal(report.masterExportSha256, meta.master.exportSha256);
   assert.equal(meta.master.url, undefined, 'the master is named by title, tab, date and hash, never by a link');
   for (const k of ['title', 'tab', 'exportSha256', 'exportedOn', 'rows']) assert.ok(meta.master[k], k);
-  assert.match(meta.checkedOn, /^\d{4}-\d{2}-\d{2}$/);
+  // The register checks its rows in rounds: every row keeps its own day, and the days add up to every row.
+  for (const k of ['checkedOn', 'checkedFrom']) assert.match(meta[k], /^\d{4}-\d{2}-\d{2}$/, k);
+  assert.deepEqual([meta.checkedDays[0].day, meta.checkedDays.at(-1).day], [meta.checkedFrom, meta.checkedOn]);
+  assert.deepEqual(meta.checkedDays.map(x => x.day), [...new Set(meta.checkedDays.map(x => x.day))].sort());
+  for (const {day, rows} of meta.checkedDays) assert.equal(data.rows.filter(r => r.checkedOn === day).length, rows, day);
+  assert.equal(meta.checkedDays.reduce((s, x) => s + x.rows, 0), meta.records);
   assert.match(meta.master.exportedOn, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(meta.registryId, config.registryId);
   assert.equal(meta.productId, config.productId);
@@ -73,7 +78,7 @@ test('every row: a known group, a province of the frames, words for each code, a
   const {raw, data} = load();
   const groupIds = new Set(data.groups.map(g => g.id));
   const published = new Set(['id', 'name', 'nameEn', 'index', 'group', 'groupId', 'series', 'cohort', 'review', 'reasons', 'role', 'total', 'related', 'parentName', 'access', 'operating',
-    'province', 'area', 'district', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'opened', 'sources', 'sourceSites', 'haystack']);
+    'province', 'area', 'district', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack']);
   for (const r of data.rows) {
     assert.match(r.id, /^PRK-[A-Z]+-[0-9a-z]+$/, `${r.id}: the master's record id`);
     assert.ok(r.name, `${r.id} has a name`);
@@ -105,7 +110,7 @@ test('every row: a known group, a province of the frames, words for each code, a
     assert.equal(r.role.id, 'main', `${r.id}: a main-park candidate`);
   }
   // The file itself: no column the builder's declaration does not publish, and the master's working columns named as left out.
-  assert.deepEqual(Object.keys(raw.cols).sort(), ['access', 'agency', 'cohort', 'district', 'group', 'key', 'lat', 'lon', 'name', 'nameEn', 'opened', 'operating', 'parentName', 'province', 'pt', 'ptRef',
+  assert.deepEqual(Object.keys(raw.cols).sort(), ['access', 'agency', 'checked', 'cohort', 'district', 'group', 'key', 'lat', 'lon', 'name', 'nameEn', 'opened', 'operating', 'parentName', 'province', 'pt', 'ptRef',
     'reasons', 'related', 'review', 'role', 'src']);
   for (const col of ['raw_area_text', 'raw_area_unit', 'evidence_note', 'review_flags', 'point_written_by', 'point_method_note', 'agency_role_source', 'release_status']) assert.ok(raw.meta.excludedFields.includes(col), `${col} is named as left out`);
   assert.ok(!JSON.stringify(raw.cols).includes('unverified'), 'no raw area value or unit is published');

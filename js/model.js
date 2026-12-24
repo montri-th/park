@@ -182,6 +182,8 @@ export function decodeDataset(json, index) {
       point: placed ? kinds[c.pt?.[i]] || '' : '',
       pointRef: c.ptRef[i] >= 0 ? urls[c.ptRef[i]] || '' : '',
       opened: c.opened[i] || '',
+      // The day the register last checked this row's evidence (it checks in rounds; every row keeps its own day).
+      checkedOn: M.checkedDays?.[c.checked?.[i]]?.day || M.checkedOn || '',
       sources: (c.src[i] || []).map(j => urls[j]).filter(Boolean),
       // The sites of the source links that are not published because the link's own text carries a contact detail
       // (scripts/build-data.py `link_contact`): the page names the site and says why.

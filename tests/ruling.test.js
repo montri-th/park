@@ -74,13 +74,13 @@ test('2 · the headline gives the register’s two numbers side by side, and not
   const h2 = view.match(/<h2 class="aha-pair">([\s\S]*?)<\/h2>/)[1];
   assert.equal(text(h2).trim(), `${raw.meta.records.toLocaleString('en-US')} รายการในทะเบียนวิจัย ${raw.meta.counted} ผ่านเกณฑ์นับ`);
   assert.equal(text(headlinePair({listed: 5, counted: 1})).trim(), '5 รายการในทะเบียนวิจัย 1 ผ่านเกณฑ์นับ');
-  assert.ok(text(view).includes(`อีก ${raw.meta.review.toLocaleString('en-US')} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,908 รายการ`), text(view).slice(0, 300));
+  assert.ok(text(view).includes(`อีก ${raw.meta.review.toLocaleString('en-US')} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858 รายการ`), text(view).slice(0, 300));
   // Under a status or a reason the headline keeps both numbers of the register.
   for (const f of [{cohort: 'counted'}, {cohort: 'review'}, {reason: 'access'}]) {
     const scope = filterRows(data.rows, f);
     const narrowed = renderOverview({insight: summarizeAreaInsight(scope, index), summary: summarize(scope), overview: buildOverview(scope, index, {groups: data.groups, reasons: data.reasons}),
       focusMode: 'none', register: {listed: s.listed, counted: s.counted, review: s.review}, ctx: {...ctx, unit: unitWords(f.cohort || 'all'), reason: data.reasons.find(x => x.id === f.reason) || null}});
-    assert.ok(text(narrowed).includes('2,227 รายการในทะเบียนวิจัย 31 ผ่านเกณฑ์นับ'), JSON.stringify(f));
+    assert.ok(text(narrowed).includes('2,227 รายการในทะเบียนวิจัย 81 ผ่านเกณฑ์นับ'), JSON.stringify(f));
     assert.ok(text(narrowed).includes('กำลังดู'), JSON.stringify(f));
   }
   // The phone's first screen is the map and its dock: the dock's line carries the pair and how many do not pass yet.

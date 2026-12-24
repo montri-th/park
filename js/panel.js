@@ -59,6 +59,12 @@ export function thaiDate(iso) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y + 543}`;
 }
+/** “13 พ.ย. – 25 ธ.ค. 2569”: the days between which the register checked its rows; one day when they are the same. */
+export function thaiDateRange(from, to) {
+  const a = thaiDate(from), b = thaiDate(to);
+  if (!a || !b || a === b) return b || a;
+  return String(from).slice(0, 4) === String(to).slice(0, 4) ? `${a.replace(/ \d{4}$/, '')} – ${b}` : `${a} – ${b}`;
+}
 /** "เปิดให้ใช้ 3 ก.ย. 2568" · "เปิดให้ใช้ปี 2523" — the first public opening at the precision the source gives. */
 export const openedText = value => (/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? `เปิดให้ใช้ ${thaiDate(value)}` : /^\d{4}$/.test(value || '') ? `เปิดให้ใช้ปี ${Number(value) + 543}` : '');
 
@@ -105,10 +111,10 @@ export const statusLine = r => statusParts(r).join(' · ');
 /**
  * The provenance line every view that shows numbers ends with: dataset · source · date · boundary (each part in
  * `data-prov`, its word for screen readers), then the method link. The point sources and the trend files' source join
- * the source part when the view shows them; the date part says when the register checked its evidence and when its
- * export was read.
+ * the source part when the view shows them; the date part says when the register checked its evidence (`checked`: the
+ * day of the one listing on view; otherwise the first and the last day of its rounds) and when its export was read.
  */
-export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = ''} = {}) {
+export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = '', checked = ''} = {}) {
   const meta = ctx.meta || {};
   const sources = ['ทะเบียนวิจัย CityMETER Park', 'data.go.th · กทม. · หน่วยงานที่ดูแลสวน',
     points ? `จุดอ้างอิง OpenStreetMap ${thaiDate(meta.points?.reference?.readOn || '')}`.trim() : '',
@@ -116,7 +122,7 @@ export function provenance(ctx = {}, boundary = '', {points = false, unverified 
     // Children aged 0–14 in the area: Administrative Area's files name their source and the day they were read.
     trend].filter(Boolean);
   const read = meta.master?.exportedOn ? `<span class="prov-read"> · อ่านทะเบียน ${esc(thaiDate(meta.master.exportedOn))}</span>` : '';
-  return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER Park</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date"><span class="prov-keep">${pic('date')}<span class="sr-only">ตรวจ </span>${esc(thaiDate(meta.checkedOn || ''))}</span>${read}</span><span class="prov-part" data-prov="boundary"><span class="prov-keep">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span></span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
+  return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER Park</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date"><span class="prov-keep">${pic('date')}<span class="sr-only">ตรวจ </span>${esc(checked ? thaiDate(checked) : thaiDateRange(meta.checkedFrom || meta.checkedOn || '', meta.checkedOn || ''))}</span>${read}</span><span class="prov-part" data-prov="boundary"><span class="prov-keep">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span></span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
 }
 
 /**
@@ -409,13 +415,13 @@ export function renderPark(d, ctx = {}) {
           <dt>เกณฑ์นับ</dt><dd>${esc(status.word)}${status.id === 'pass' ? '' : `<br>${r.reasons.map(x => esc(x.th)).join('<br>')}`}</dd>
           <dt>ยอดพื้นที่</dt><dd>${r.total ? 'รวมในยอดของจังหวัด' : `${esc(STATUS.outOfTotals)} · ${esc(tied || r.role.th)}`}</dd>
           <dt>พิกัด</dt><dd>${point}</dd>
-          <dt>ตรวจเมื่อ</dt><dd>${nw(esc(thaiDate(meta.checkedOn || '')))}</dd>
+          <dt>ตรวจเมื่อ</dt><dd>${nw(esc(thaiDate(r.checkedOn)))}</dd>
         </dl>
         <p class="links">${link(productionLink({province: r.province}), 'ดูจังหวัดนี้ใน CityMETER')}</p>
       </details>
     </section>
     ${parts}
-    ${provenance(ctx, place, {points: verified, unverified: placed && !verified})}`;
+    ${provenance(ctx, place, {points: verified, unverified: placed && !verified, checked: r.checkedOn})}`;
 }
 
 /* ---------- Active filter chips ---------- */
