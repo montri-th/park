@@ -30,7 +30,7 @@ import {esc, num, pct, nw, pic, heading, thaiDate, dayText} from './html.js';
 import {firstPicture, sizeSection, unknownNote, parkShapeSection, parkQualitySection, sizeChip, programmeChip, groundsSource, peopleSource} from './facts-panel.js';
 
 export {esc, num, pct, heading, thaiDate};
-const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; } catch { return ''; } };
 const hostOf = value => { try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return ''; } };
 /** The method and its limits (one link at the end of every provenance line). */
 export const METHOD_URL = 'DATA_METHOD.md';
