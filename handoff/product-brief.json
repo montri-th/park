@@ -395,7 +395,7 @@
    "en": "One count per main park for which the research register holds evidence of public use in the period its source reports. Parts of a park, projects, listings of the older base without evidence of use and listings without evidence of access are not counted."
   },
   "files": {
-   "data/parks.json": "1350a988baf4b2e6b7229de73f0ea7fdcc30147cb1b6dbd6d093e709d88c549d",
+   "data/parks.json": "5782db0cf35616d264833d595d2a8604bbd4203c0c21a9bc59759efb261d796e",
    "data/provinces.geojson": "7cc44b4932433c42fc825759c2935eee809a6fd8db7136424b2610d6ffc359eb",
    "data/build-report.json": "cfbcae88758063298c9ae31a3176bbccddc888a1533869822fb7bedd7db72dbf",
    "data/grounds/ACR.json": "3bc58bee9a891c7a0f6289f1b3153226fcaef6e2faa6296ce31a553c216f7024",

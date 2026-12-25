@@ -292,6 +292,9 @@ test('search reads the name, the English name, the id, the group, the district, 
   const first = data.rows.find(r => r.nameEn);
   assert.ok(filterRows(data.rows, {search: first.nameEn.toLowerCase()}).some(r => r.id === first.id));
   assert.deepEqual(filterRows(data.rows, {search: first.id}).map(r => r.id), [first.id]);
+  // A centre's name finds the park that stands at it: an alias with its evidence in scripts/dataset.json, never shown as the park's name.
+  assert.deepEqual(filterRows(data.rows, {search: 'parc bangna'}).map(r => r.name), ['สวนหย่อมปาร์ค บางนา']);
+  assert.ok(data.rows.every(r => !/PARC/.test(r.name + r.nameEn)));
   const bkk = filterRows(data.rows, {province: 'BKK'});
   assert.ok(bkk.length > 0 && bkk.every(r => r.province === 'BKK'));
   assert.deepEqual(filterRows(data.rows, {search: 'bangkok'}).filter(r => r.province !== 'BKK' && !/bangkok/i.test(`${r.name} ${r.nameEn} ${r.agency}`)), []);

@@ -1040,7 +1040,11 @@ def build(a):
     districts_en = [next(iter(s)) if len(s) == 1 else '' for s in seen_en]
     meta['districtNames'] = {'source': 'CityMETER production base info (district names in English), as the demo family publishes them (data/area-index.json)',
                              'sha256': sha256_file(a.areas), 'labels': len(districts), 'withEnglish': sum(1 for e in districts_en if e)}
-    data = {'schema': SCHEMA, 'meta': meta, 'groups': [{k: g[k] for k in ('id', 'th', 'short', 'en', 'shortEn', 'series')} for g in groups],
+    # Search aliases: only for a listing the register holds (scripts/dataset.json).
+    aliases = {k: v['names'] for k, v in cfg.get('searchAliases', {}).items() if k != 'note'}
+    if set(aliases) - set(cols['key']):
+        sys.exit(f"searchAliases names a listing the register does not hold: {sorted(set(aliases) - set(cols['key']))}")
+    data = {'schema': SCHEMA, 'meta': meta, 'aliases': aliases, 'groups': [{k: g[k] for k in ('id', 'th', 'short', 'en', 'shortEn', 'series')} for g in groups],
             'provinces': provinces, 'districts': districts, 'districtsEn': districts_en, 'agencies': agencies, 'parents': parents, 'urls': urls,
             # the site of each link that is not published, by listing (empty when every link is): the page names it and says why
             'sourceSites': source_sites, 'cols': cols,

@@ -219,7 +219,9 @@ export function decodeDataset(json, index) {
     };
     byIndex.set(i, row);
     const a = index.byId.get(province);
-    row.haystack = lower([row.name, row.nameEn, row.id, a?.name, a?.nameEn, row.district, row.districtEn, row.agency, group.th, group.short, group.en, row.programme?.th, row.programme?.en].filter(Boolean).join(' '));
+    row.haystack = lower([row.name, row.nameEn, row.id, a?.name, a?.nameEn, row.district, row.districtEn, row.agency, group.th, group.short, group.en, row.programme?.th, row.programme?.en,
+      // The name of the centre a park stands beside, when readers look for the park by it (scripts/dataset.json searchAliases).
+      ...(json.aliases?.[row.id] || [])].filter(Boolean).join(' '));
     // The size the page reads (js/size.js) and its class among the page's own classes ('unknown' when it is not known).
     row.sqm = knownSqm(row);
     row.sizeClass = sizeClassId(row, sizeClasses);

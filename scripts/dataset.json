@@ -291,6 +291,10 @@
    {"id": "other", "th": "พื้นที่คล้ายสวนประเภทอื่น", "en": "Other park-like area"}
   ]
  },
+ "searchAliases": {
+  "note": "Names a reader types that the register does not hold. Each stands for a place found by its position, never by a likeness of names: the key is the listing, the reference is the row of CityMETER · Shopping Center it stands beside.",
+  "PRK-G15-c4137b50019c": {"names": ["PARC Bangna"], "reference": "Shopping Center SC-000977, 44 m from the park's point (read 2026-12-25)"}
+ },
  "published": ["park_record_id", "name_th", "name_en", "province", "district", "scope_family", "eligibility_status", "count_role", "parent_park_record_id", "parent_park_name_source", "operating_status", "public_access_status", "agency_label_source", "opening_date_text", "opening_date_precision", "new_3year_status", "raw_latitude_text", "raw_longitude_text", "latitude", "longitude", "geometry_status", "source_snapshot_date_text", "point_source_type", "point_source_ref", "point_read_on", "checked_on", "source_urls", "programme_tag", "programme_status_raw", "area_sqm", "area_basis"],
  "limitations": [
   "A research register of source listings, not a census of Thailand's parks: a province or a type without a listing is not covered yet, never a measured zero.",
