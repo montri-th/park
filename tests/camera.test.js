@@ -308,7 +308,7 @@ test('an opened park is seen from above: the shell’s model preset (pitch 60, b
   for (const twoPoint of [false]) assert.equal(presetFor({view3d: true, mode: 'detail', twoPoint}), 'model');
   // A building a page colours as the place's own is drawn opaque (this page joins none to a park).
   const massing = readFileSync(new URL('../js/massing.js', import.meta.url), 'utf8');
-  assert.match(massing, /id: VENUE_LAYER,[\s\S]{0,700}?'fill-extrusion-opacity': 1,/);
+  assert.match(massing, /id: VENUE_LAYER,[\s\S]{0,700}?'fill-extrusion-opacity': LOOK\.place\.opacity,/);
   assert.doesNotMatch(massing, /'fill-extrusion-opacity': 0\.92/);
 });
 

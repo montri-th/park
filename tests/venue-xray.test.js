@@ -160,8 +160,9 @@ test('draw order contract: the massing tiers (venue tier last) sit beneath every
   map.addLayer({id: 'water-name', type: 'symbol'});
   installMassing(map, {beforeId: 'water-name', colors: {}, tileUrl: () => '', cmAttribution: 'อาคาร: CityMETER Building V4'});
   // 0.3.0: the context tier (replaced city-tier features outside the focus) right above the city tier; the credit
-  // carrier of CityMETER Building V4 (an invisible circle layer) before the focus tiers.
-  assert.deepEqual(map.layers, [CITY_LAYER, CONTEXT_LAYER, CM_CREDIT_LAYER, FOCUS_LAYER, OCCLUDER_LAYER, VENUE_LAYER, 'water-name']);
+  // carrier of CityMETER Building V4 (an invisible circle layer) after it.
+  // The solid neighbours before both: a see-through building writes its depth, so what is drawn after it and stands behind it is lost.
+  assert.deepEqual(map.layers, [FOCUS_LAYER, CITY_LAYER, CONTEXT_LAYER, CM_CREDIT_LAYER, OCCLUDER_LAYER, VENUE_LAYER, 'water-name']);
 });
 
 test('the solid of the building being looked at masks road text while place labels, the massing order and road labels elsewhere stay', () => {
