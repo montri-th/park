@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.2.2",
+ "productVersion": "0.2.3",
  "updatedOn": "2026-12-25",
  "documentType": "product-brief",
  "datasetCheckedOn": "2026-12-25",
@@ -15,11 +15,11 @@
  "repository": "https://github.com/montri-th/park",
  "liveUrl": "https://montri-th.github.io/park/",
  "citymeterPagesUrl": "https://citymeter.pages.dev/park/",
- "releaseTag": "20261225-r6",
+ "releaseTag": "20261225-r7",
  "productStatement": "PRODUCT_STATEMENT.md",
  "shell": {
   "name": "citymeter-shell",
-  "version": "0.8.2"
+  "version": "0.9.0"
  },
  "builtFrom": {
   "repository": "https://github.com/montri-th/hospital",
@@ -780,7 +780,7 @@
  "delivery": {
   "site": "GitHub Pages from main /root, and the CityMETER Pages site, after the owner approves",
   "liveCheck": "npm run verify:live (after publication only)",
-  "cacheTag": "?v=20261225-r6 on every entry file and, through the import map in index.html, on every ES module; the data files take the same tag from import.meta.url",
+  "cacheTag": "?v=20261225-r7 on every entry file and, through the import map in index.html, on every ES module; the data files take the same tag from import.meta.url",
   "familyMenu": "Park joins the family menu in the family sync of the round (shell list, hub page, Pages site)",
   "fileBudget": "data/grounds adds 77 files (1,240,777 bytes) to the portal's count"
  },

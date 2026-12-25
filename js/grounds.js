@@ -19,7 +19,7 @@
  * The parks on the map that the register does not list are not listings: nobody has checked that they are open to the
  * public. They are a layer of their own — a quiet outline, no fill — and never enter a count or a size of the register.
  */
-import {hasPoint, verifiedPoint, pinRadius} from './model.js';
+import {hasPoint, verifiedPoint, pinRadius, squareAround} from './model.js';
 import {circleRing, shapeZoom, SHAPE_MIN_ZOOM} from './size.js';
 import {CAMERA} from './shell/camera.js';
 
@@ -152,6 +152,18 @@ export function shapeFrame(row, store, {least = 60, limit = 160} = {}) {
   for (const [x, y] of ring) reach = Math.max(reach, Math.abs(x - anchor[0]) * kx, Math.abs(y - anchor[1]) * ky);
   if (reach < least) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) points.push([anchor[0] + (sx * least) / kx, anchor[1] + (sy * least) / ky]);
   return {anchor, points, width: 2 * Math.max(reach, least), kind: g ? 'grounds' : 'circle'};
+}
+
+/**
+ * The ground of an opened listing as the camera must see it, [{ring, height, own}] with closed lon/lat rings on the ground: its
+ * outline, whose buildings are the park's own surroundings and stay (`own`); without one the circle of its stated size, or a
+ * spot of `spot` metres each way round its point. [] for a position nobody verified. js/massing.js hidersOf reads it.
+ */
+export function openGround(row, store, {spot = 30} = {}) {
+  const g = store?.of(row);
+  if (g) return g.shape.map(polygon => ({ring: polygon[0], height: 0, own: true}));
+  if (!row || !hasPoint(row) || !verifiedPoint(row)) return [];
+  return [{ring: shapeKind(row) === 'circle' ? circleRing(row.longitude, row.latitude, row.officialSqm, 32) : squareAround(row.longitude, row.latitude, spot), height: 0, own: false}];
 }
 
 /**

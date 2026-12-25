@@ -54,7 +54,7 @@
  * level (the back button goes up a level): at=BKK, at=BKK/D/1047, at=BKK/S/104702.
  */
 import {registerDataNames} from './lang.js';
-import {provinces as provinceList, provinceByCode, provinceCodeFrom, setProvinces, decodeDataset, filterRows, unknownUnder, summarize, hasPoint, verifiedPoint, pointWord, frameBoxOf, unitWords, pinRadius, squareAround, COHORTS, DEFAULT_COHORT, POINT_WORDS, PARK_REACH_M} from './model.js';
+import {provinces as provinceList, provinceByCode, provinceCodeFrom, setProvinces, decodeDataset, filterRows, unknownUnder, summarize, hasPoint, verifiedPoint, pointWord, frameBoxOf, unitWords, pinRadius, squareAround, COHORTS, DEFAULT_COHORT, POINT_WORDS} from './model.js';
 import {buildAreaIndex, attachFrames, areaLabel, areaLocator, recordBounds} from './areas.js';
 import {summarizeAreaInsight, filterAreaRows} from './area-insight.js';
 import {renderInsightChart} from './charts.js';
@@ -64,7 +64,7 @@ import {installAreaLayers, installAreaLabels, buildAreaModel, labelPool, labelFi
 import {buildOverview, buildAreaProfile, buildParkDetail, orderRows} from './profile-model.js';
 import {renderOverview, renderArea, renderPark, renderFilterChips, subLine, districtText, statusParts, esc, num} from './panel.js';
 import {sizeSummary, sizeText, classRange, SHAPE_MIN_ZOOM, UNKNOWN} from './size.js';
-import {createGroundsStore, groundsCollection, circleCollection, mapParkCollection, shapeFrame, shapeZoomOf, provincesInView, mapParksIn, openCamera} from './grounds.js';
+import {createGroundsStore, groundsCollection, circleCollection, mapParkCollection, shapeFrame, shapeZoomOf, provincesInView, mapParksIn, openCamera, openGround} from './grounds.js';
 import {installGroundsLayers} from './grounds-layers.js';
 import {placeListings, listingsIn, isIn, buildLevel, buildAreaView, capacityTable} from './levels.js';
 import {renderLevelArea, provinceLevels} from './level-panel.js';
@@ -83,6 +83,7 @@ import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {MEASURES, contextDocs, contextFile, trendAt, trendBlocks, trendSource, validTrend} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {LOOK} from './look.js';
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'cohort', 'group', 'reason', 'size', 'has', 'province'];
@@ -413,7 +414,7 @@ function onGrounds(code) {
     if (state.selectedId) state.pins?.select(state.selectedId);
     updateShapes();
     renderLegend();
-    if (twoPoint() && rowById(state.panel.id)?.province === code && !state.userCamera) frameFocus();
+    if (twoPoint() && rowById(state.panel.id)?.province === code) { updateMassing(); if (!state.userCamera) frameFocus(); }
   }
   if (state.selectedArea === code && state.panel.mode === 'area') renderPanel();
 }
@@ -1242,14 +1243,16 @@ function syncMapFocus() {
 }
 
 /**
- * Massing focus regions: a square round the open park's reference point. A province is far wider than the focus tier
- * can shape, so an open province draws the quiet city tier alone.
+ * The grey buildings: context, none is joined to a park. The neighbours of the open park are solid, round its whole ground as
+ * far as its family reaches (js/look.js); it is seen from above, and a neighbour that hides its ground is see-through
+ * (js/massing.js hidersOf). A province is far wider than the focus tier can shape: it draws the quiet city tier alone.
  */
-function massingRegions() {
-  const target = twoPoint() ? focusTarget() : null;
-  // Round a park's grounds the buildings are shaped a little beyond its edge, within what the focus tier can carry.
-  const reach = target?.width ? Math.min(700, Math.max(PARK_REACH_M, target.width / 2 + 120)) : PARK_REACH_M;
-  return target ? [squareAround(target.anchor[0], target.anchor[1], reach)] : [];
+function updateMassing() {
+  if (!state.massing || !state.map) return;
+  const target = twoPoint() ? focusTarget() : null, round = target ? LOOK.around([target.anchor, ...(target.points || [])]) : null;
+  const ground = target && state.view3d ? openGround(rowById(state.panel.id), state.grounds) : [];
+  state.massing.setScene(ground.length ? 'ground' : 'default', ground);
+  state.massing.update({regions: round ? [round] : [], hosts: [], anchors: [target ? target.anchor : state.map.getCenter().toArray()], zones: [], enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
 }
 
 function updateSpatialLayers() {
@@ -1266,9 +1269,7 @@ function updateSpatialLayers() {
     fill: syncLevelFill.filled ? (sub ? c => c === sub : true) : false, unit: LANG === 'en' ? 'listings' : 'รายการ', frame: level.level === 'S'} : {areas: []});
   state.labels?.update(state.showAreas ? areaLabelItems() : [], {visible: state.showAreas});
   renderLegend();
-  const target = twoPoint() ? focusTarget() : null;
-  const anchors = target ? [target.anchor] : [state.map.getCenter().toArray()];
-  state.massing?.update({regions: massingRegions(), hosts: [], anchors, zones: [], enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
+  updateMassing();
   state.pins?.layout();
 }
 
