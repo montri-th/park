@@ -9,7 +9,7 @@ Winning strategy ของชุดข้อมูลนี้ตามโคร
 | Parent product | CityMETER (City Intelligence Base Layer ของ Landometer) · แกน Living |
 | Dataset | Park — รายการสวนสาธารณะในทะเบียนวิจัยของ CityMETER รายแห่ง ตั้งแต่จังหวัดถึงเขตและแขวง พร้อมขอบเขตบนแผนที่ ขนาด สิ่งที่มีในสวน และสถานะการตรวจของทุกรายการ |
 | ทะเบียน | ทะเบียนชุดข้อมูล CityMETER `research.TH.park` กลุ่ม **Living** |
-| รุ่นเอกสาร | 0.2 · 25 ธันวาคม 2569 (คู่กับเว็บรุ่น 0.2.0) |
+| รุ่นเอกสาร | 0.2 · 25 ธันวาคม 2569 (คู่กับเว็บรุ่น 0.2.1) |
 | สถานะ | เดโมจากข้อมูลวิจัย ไม่ใช่ production และยังไม่มี dataset id ใน production (`park` เป็นข้อเสนอของ repo นี้) |
 | ผู้รับผิดชอบ | Landometer · CityMETER |
 

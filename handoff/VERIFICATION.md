@@ -1,4 +1,6 @@
-# Verification record — release 0.2.0 (2026-12-25)
+# Verification record — release 0.2.1 (2026-12-25)
+
+**Release 0.2.1 (2026-12-25, cache tag `20261225-r5`):** citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.0 follows.
 
 **Release 0.2.0 (2026-12-25, cache tag `20261225-r4`):** a park's grounds on the map, its size, what the map holds in it, districts and subdistricts, and Bangkok's 15-minute parks in the register (2,227 → 2,722 listings, 81 → 607 passing). Everything in this section was run on the build machine on 2026-12-25; nothing is published.
 
