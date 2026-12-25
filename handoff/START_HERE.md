@@ -1,6 +1,6 @@
 # CityMETER Park — Developer Handoff
 
-Release 0.2.1 · 2026-12-25 · research register checked 2026-11-13 to 2026-12-25 (read 2026-12-25) · OpenStreetMap as of 2026-12-24
+Release 0.2.2 · 2026-12-25 · research register checked 2026-11-13 to 2026-12-25 (read 2026-12-25) · OpenStreetMap as of 2026-12-24
 
 Start with `handoff/README.md`, then the Product Statement (`PRODUCT_STATEMENT.md` and `handoff/product-statement.json`), the product brief and the implementation plan in `handoff/`. In a bundle made by `npm run handoff:bundle` these files sit under `source/`.
 
