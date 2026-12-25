@@ -138,9 +138,10 @@ export function installAreaLayers(map, {areas}) {
    * model = buildAreaModel(scopeRows…); focus + quiet: with a selected province or a province focus only those frames
    * keep their fill; the rest stay outline-only.
    * outlineFocus: draw the selection stroke around the focused frames (the Aha's focus).
+   * hollow: ids of frames that keep their outline and give up their fill (a province read by district).
    */
   function update(args = {}) {
-    const {model, selectedId = '', focusIds = [], outlineFocus = true, visible = true} = args;
+    const {model, selectedId = '', focusIds = [], outlineFocus = true, visible = true, hollow = []} = args;
     if (!model) return current;
     lastArgs = args;
     current = model;
@@ -150,7 +151,8 @@ export function installAreaLayers(map, {areas}) {
     for (const id of ids) {
       const a = byId.get(id);
       const focused = !focusMode || focus.has(id);
-      const filled = Boolean(a) && focused;
+      // `hollow`: a frame whose own areas are drawn above it (its districts carry the counts): its outline alone.
+      const filled = Boolean(a) && focused && !hollow.includes(id);
       map.setFeatureState({source: SOURCE, id}, {
         fill: a?.fill || null, filled: filled && (a.state === 'measured' || a.state === 'measured_zero'),
         zero: filled && a.state === 'measured_zero', nodata: filled && a.state === 'no_data',

@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.1.2",
+ "productVersion": "0.2.0",
  "updatedOn": "2026-12-25",
  "documentType": "product-statement",
  "dataset_id": "research.TH.park",
@@ -15,8 +15,8 @@
  "liveUrl": "https://montri-th.github.io/park/",
  "markdown": "PRODUCT_STATEMENT.md",
  "positioning": {
-  "one_line_highlight": "แผนที่ 3 มิติรายจังหวัดของรายการสวนสาธารณะในทะเบียนวิจัยของ CityMETER ที่แสดงครบทุกรายการ พร้อมสถานะการตรวจ เหตุผล หมุด และแหล่งของทุกรายการ",
-  "question": "รายการสวนในทะเบียนวิจัยอยู่จังหวัดไหน รายการใดผ่านเกณฑ์นับ และรายการใดรอตรวจ",
+  "one_line_highlight": "แผนที่ 3 มิติของรายการสวนสาธารณะในทะเบียนวิจัยของ CityMETER ครบทุกรายการ: สวนที่มีขอบเขตบนแผนที่แสดงเป็นรูปจริง บอกขนาด สิ่งที่มีในสวน และสถานะของทุกรายการ เจาะได้ถึงเขตและแขวง",
+  "question": "สวนในทะเบียนวิจัยอยู่ที่ไหน ใหญ่แค่ไหน มีอะไรในสวน และรายการใดผ่านเกณฑ์นับ",
   "unique_advantage": "รวมรายการจากข้อมูลเปิดของท้องถิ่น กรุงเทพมหานคร และหน่วยงานที่ดูแลสวน ในกรอบจังหวัดเดียวกัน โดยทุกรายการบอกสถานะตามเกณฑ์นับของทะเบียน เหตุผลที่ยังรอตรวจ และชนิดของหมุด",
   "unique_vs_competitors": "ตารางข้อมูลเปิดและหน้าเว็บของหน่วยงานตอบทีละแหล่ง แผนที่ทั่วไปไม่บอกว่ารายการตรวจถึงขั้นไหน — Park แสดงครบและบอกสถานะทุกรายการ โดยไม่ให้ตัวเลขใดอ่านเป็นจำนวนสวนของประเทศ"
  },
@@ -47,7 +47,7 @@
  "problem": {
   "statement": "รายการสวนสาธารณะกระจายอยู่ในข้อมูลเปิดของท้องถิ่น หน้าเว็บของกรุงเทพมหานคร และหน้าเว็บของหน่วยงานที่ดูแลสวน แต่ละแหล่งมีวันที่และนิยามต่างกัน และไม่มีที่เดียวที่บอกว่ารายการใดมีหลักฐานการใช้สาธารณะแล้ว",
   "urgency": "Hypothesis — ยังไม่ได้วัดกับผู้ใช้",
-  "severity": "Inference — การอ่านรายการวิจัยเป็นจำนวนสวนจะทำให้การเทียบจังหวัดผิด เพราะรายการที่ผ่านเกณฑ์นับมีเพียง 31 จาก 2,227 รายการ"
+  "severity": "Inference — การอ่านรายการวิจัยเป็นจำนวนสวนจะทำให้การเทียบจังหวัดผิด เพราะรายการที่ผ่านเกณฑ์นับมีเพียง 607 จาก 2,722 รายการ"
  },
  "competitor_landscape": {
   "evidence": "Inference, except where the research register is named as the source",
@@ -80,56 +80,68 @@
   "แสดงครบทุกรายการของทะเบียน ตามที่เจ้าของขอ และให้ความซื่อตรงอยู่ที่ป้ายสถานะของแต่ละรายการ",
   "หัวเรื่องบอกสองจำนวนคู่กันเสมอ: รายการในทะเบียนวิจัย · รายการที่ผ่านเกณฑ์นับ",
   "ยอดพื้นที่นับแต่ละรายการครั้งเดียว ส่วนประกอบของสวน รายการซ้ำ และสถานที่ประเภทอื่นแสดงพร้อมป้ายแต่ไม่บวกเข้ายอด",
-  "หมุดสองแบบแยกกันชัด: จุดอ้างอิง และตำแหน่งยังไม่ยืนยัน",
-  "ทุกตัวเลขบอก ชุดข้อมูล · แหล่ง · วันที่ · ขอบเขต"
+  "ทุกตัวเลขบอก ชุดข้อมูล · แหล่ง · วันที่ · ขอบเขต",
+  "สวนผูกกับพื้นที่ของสวนเอง: ขอบเขตจริงจากแผนที่เมื่อมี วงกลมเส้นประขนาดเท่าเนื้อที่เมื่อรู้เพียงขนาด และหมุดเมื่อไม่รู้ขนาด",
+  "ตัวเลขแรกของทุกมุมมองคือจำนวนรายการคู่กับขนาดรวมที่รู้ (“อย่างน้อย”) พร้อมจำนวนรายการที่รู้ขนาด",
+  "สิ่งที่มีในสวนบอกตามที่แผนที่ลงไว้ พร้อมวันที่ของข้อมูลแผนที่ และไม่จัดอันดับสวน",
+  "จุดสามแบบแยกกันชัด: จุดอ้างอิง จุดตามแผนที่ทางการ และตำแหน่งยังไม่ยืนยัน"
  ],
  "firstFinding": {
   "evidence": "Observed fact (the research register as read on 2026-12-25; a fixture, recomputed by the page)",
-  "listings": 2227,
-  "passCountRule": 81,
-  "notPassing": 2146,
-  "waitForCheck": 2131,
+  "listings": 2722,
+  "passCountRule": 607,
+  "notPassing": 2115,
+  "waitForCheck": 2100,
   "settledNotAdded": 15,
   "firstReason": {
    "id": "access",
-   "listings": 1858
+   "listings": 1826
   },
-  "inAreaTotals": 2107,
+  "inAreaTotals": 2602,
   "leadingProvince": {
    "id": "BKK",
    "name": "กรุงเทพมหานคร",
-   "value": 144,
-   "sharePct": 7
+   "value": 639,
+   "sharePct": 25
   },
   "nextProvince": {
    "id": "NMA",
    "name": "นครราชสีมา",
    "value": 90
-  }
+  },
+  "knownSize": {
+   "listingsInAreaTotals": 2602,
+   "evidence": "Observed fact for each size; the sum is a lower bound (only listings of known size are added)",
+   "official": 619,
+   "fromOutlineOnly": 159,
+   "known": 778
+  },
+  "groundPerPerson": "Inference — known park ground ÷ registered residents of the area (CityMETER · Administrative Area market file); a lower bound, compared with no standard"
  },
  "data_transparency": {
   "unit": {
    "row": "one record of 02_PARKS of the research master — a source identity, not a field-verified place; no physical-site id yet, so two listings can describe one place",
    "countRule": "One count per main park for which the research register holds evidence of public use in the period its source reports. Parts of a park, projects, listings of the older base without evidence of use and listings without evidence of access are not counted.",
    "areaTotal": "listings whose count role in the register is a main-park candidate; parts, possible parts or projects, second listings and non-parks are shown and never added",
-   "point": "reference point (selected by the register inside the park's own OpenStreetMap area) or position not verified (the coordinate the listing's source gives); never an entrance"
+   "point": "reference point (selected by the register inside the park's own OpenStreetMap area), official map point (the point Bangkok's 15-minute park map gives, checked by the register against the stated district) or position not verified (the coordinate the listing's source gives); never an entrance",
+   "size": "the size an official source states where the register holds it with a confirmed unit (area_sqm), else the size of the OpenStreetMap outline the register matched and marks for use (said as “ประมาณ”); else not known — never a zero"
   },
   "sources": [
    "open-data list of local-government parks and sports grounds on data.go.th (snapshot of 10 July 2023): 2,051 rows",
-   "Bangkok Metropolitan Administration pages: 125 rows",
+   "Bangkok Metropolitan Administration pages and its list of main and secondary parks: 126 rows",
+   "Bangkok's 15-minute park map (points, sizes, programme status; read 2026-12-25): 494 rows",
    "other public sources (agencies, universities, operators, news): 51 rows",
-   "OpenStreetMap (reference points, read 2026-11-28 and 2026-12-25)",
+   "OpenStreetMap (reference points, read 2026-11-28 to 2026-12-25; park outlines and what the map holds inside them, extract of 2026-12-24)",
    "CityMETER province outlines as CityMETER · Commercial District publishes them",
-   "CityMETER · Administrative Area population pack (area context)"
+   "CityMETER · Administrative Area: district and subdistrict outlines, market file (registered residents), population pack (area context)"
   ],
   "master": {
    "title": "CityMETER Park Thailand — Research Master",
    "tab": "02_PARKS",
-   "rows": 2227,
-   "exportSha256": "890ba6b6b708baf3f03ad39d449dc2411181fb072df55e7bcc3437d042d68aee",
+   "rows": 2722,
+   "exportSha256": "90dbe764336af20beeca8bc5a5a9b9a3c45f9fc2f2d0664450a8f867357e0331",
    "exportedOn": "2026-12-25",
-   "checkedOn": "2026-12-25",
-   "checkedFrom": "2026-11-13"
+   "checkedOn": "2026-12-25"
   },
   "method": "DATA_METHOD.md"
  },
@@ -139,22 +151,31 @@
   "A listing passes the register's count rule when it is a main park with evidence of public use in the period its source reports; today's opening hours, fees, closures and day-to-day management are not confirmed for any listing.",
   "One listing is one source identity; a canonical physical site id is still pending in the register, so two listings can describe one place. Listings the register marks as a part of another park, a possible part or project, a second listing of the same park or a place that is not a park stay visible and are not added to an area total.",
   "Province and district are the labels the source declares; no district code or boundary is inferred.",
-  "A reference point lies inside the park's own OpenStreetMap area that the register matched to an official source, never an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
-  "Park area is not published: the register holds raw area values whose unit is not confirmed.",
-  "Presence of a listing is not visits, footfall, demand or quality."
+  "A reference point lies inside the park's own OpenStreetMap area, and an official map point is the point Bangkok's 15-minute park map gives, checked to lie in the stated district: neither is an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
+  "A park's size is the size an official source states, where the register holds one with a confirmed unit (Bangkok's lists), else the size of its outline on OpenStreetMap; every other listing has no known size, which is never a zero. A sum of sizes is a lower bound: it adds only the listings whose size is known.",
+  "Grounds are outlines from OpenStreetMap that the register matched to a listing by its own rules; they are not a cadastral boundary. What is mapped inside an outline is what the map holds: what the map does not hold is not proof that it is not there. A circle of the stated size is not the park's shape.",
+  "The parks on the map that the register does not list have not been checked for public use: they are drawn apart and never added to a count or a size of the register.",
+  "Park area per registered person is an inference from the sizes that are known and the civil register's residents of the area: a lower bound, never compared with a standard.",
+  "Presence of a listing is not use, demand or the condition of a park; the page gives no grade and no order of merit."
  ],
  "claimBoundary": {
   "canSay": [
    "ทะเบียนวิจัยมีกี่รายการ และกี่รายการผ่านเกณฑ์นับ",
    "รายการของแต่ละจังหวัดและประเภทตามที่แหล่งระบุ",
    "รายการใดรอตรวจเพราะเหตุใด",
-   "หมุดใดเป็นจุดอ้างอิง และหมุดใดเป็นตำแหน่งยังไม่ยืนยัน"
+   "หมุดใดเป็นจุดอ้างอิง และหมุดใดเป็นตำแหน่งยังไม่ยืนยัน",
+   "ขนาดของสวนตามแหล่งที่ระบุ หรือประมาณจากขอบเขตบนแผนที่ และขนาดรวมที่รู้ของพื้นที่แบบ “อย่างน้อย”",
+   "สิ่งที่แผนที่ลงไว้ในขอบเขตของสวน ณ วันที่ของข้อมูลแผนที่",
+   "พื้นที่สวนที่รู้ขนาดต่อคนในทะเบียนราษฎร ในฐานะข้อสรุปจากข้อมูลและค่าอย่างน้อย"
   ],
   "cannotSay": [
    "จำนวนสวนของประเทศหรือของจังหวัด",
    "สวนเปิดอยู่วันนี้ เข้าฟรี หรือมีเวลาทำการเท่าไร",
    "ขอบเขต ขนาดพื้นที่ หรือทางเข้าของสวน",
-   "จำนวนผู้ใช้ ความต้องการ คุณภาพ หรือพื้นที่สีเขียวต่อคน"
+   "จำนวนผู้ใช้ ความต้องการ คุณภาพ หรือพื้นที่สีเขียวต่อคน",
+   "สวนไม่มีสิ่งใดเพราะแผนที่ไม่ได้ลงไว้",
+   "สวนใดดีกว่าสวนใด หรือพื้นที่ใดมีสวนพอหรือไม่พอเมื่อเทียบกับเกณฑ์",
+   "สวนบนแผนที่ที่ไม่อยู่ในทะเบียนเป็นสวนสาธารณะที่เปิดให้คนทั่วไปใช้"
   ]
  },
  "hypotheses_to_validate": [

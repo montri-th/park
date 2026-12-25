@@ -26,18 +26,12 @@ import {productionLink, provinceByCode, hasPoint, verifiedPoint, subName, status
 import {areaWord} from './areas.js';
 import {cueMarkup} from './cues.js';
 import {actionBar} from './ask.js';
+import {esc, num, pct, nw, pic, heading, thaiDate, dayText} from './html.js';
+import {firstPicture, sizeSection, unknownNote, parkShapeSection, parkQualitySection, sizeChip, programmeChip, groundsSource, peopleSource} from './facts-panel.js';
 
-const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
-export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-export const num = n => NUMBER.format(n);
-/** Whole-number share; a non-zero part never prints as 0% ("<1%"). */
-export const pct = (part, whole) => (!whole ? '—' : part && Math.round((part / whole) * 100) === 0 ? '<1%' : `${NUMBER.format(Math.round((part / whole) * 100))}%`);
-/** A number and its unit never split across lines in running text. */
-const nw = html => `<span class="nowrap">${html}</span>`;
+export {esc, num, pct, heading, thaiDate};
 const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
 const hostOf = value => { try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return ''; } };
-/** A decorative pictogram of the approved subset (js/navigation.js PICTOGRAM_CONTRACT); the text carries the meaning. */
-const pic = (kind, cls = '') => `<i class="${cls ? `${cls} ` : ''}pictogram pic-${esc(kind)}" aria-hidden="true"></i>`;
 /** The method and its limits (one link at the end of every provenance line). */
 export const METHOD_URL = 'DATA_METHOD.md';
 
@@ -53,12 +47,6 @@ export function subLine(r, cls, tag = 'p') {
   return `<${tag} class="${cls} recorded-name"><span class="recorded-label">${ENGLISH_NAME}</span> <span lang="en">${esc(sub)}</span></${tag}>`;
 }
 
-const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-export function thaiDate(iso) {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(iso || '')) return iso || '';
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]} ${y + 543}`;
-}
 /** “13 พ.ย. – 25 ธ.ค. 2569”: the days between which the register checked its rows; one day when they are the same. */
 export function thaiDateRange(from, to) {
   const a = thaiDate(from), b = thaiDate(to);
@@ -74,7 +62,6 @@ export function metricTile(value, label, kind = '', detail = '') {
   const shown = typeof value === 'string' ? value : num(value);
   return `<div class="metric${kind ? ` metric-${kind}` : ''}"${detail ? ` title="${esc(detail)}"` : ''}>${pic(kind || 'plain', 'metric-symbol')}<strong class="data-number">${esc(shown)}</strong><span>${esc(label)}</span>${detail ? `<span class="sr-only">${esc(detail)}</span>` : ''}</div>`;
 }
-export const heading = (kind, text, id = '') => `<h3${id ? ` id="${esc(id)}"` : ''}>${pic(kind)}${esc(text)}</h3>`;
 
 const provinceName = code => provinceByCode(code)?.th || code || '';
 /** "กรุงเทพมหานคร" / "จังหวัดเชียงใหม่". */
@@ -115,11 +102,16 @@ export const statusLine = r => statusParts(r).join(' · ');
  * the source part when the view shows them; the date part says when the register checked its evidence (`checked`: the
  * day of the one listing on view; otherwise the first and the last day of its rounds) and when its export was read.
  */
-export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = '', checked = '', pointRead = ''} = {}) {
+export function provenance(ctx = {}, boundary = '', {points = false, official = false, unverified = false, trend = '', checked = '', pointRead = '', grounds = false, people = ''} = {}) {
   const meta = ctx.meta || {};
   const sources = ['ทะเบียนวิจัย CityMETER Park', 'data.go.th · กทม. · หน่วยงานที่ดูแลสวน',
     points ? `จุดอ้างอิง OpenStreetMap ${pointRead ? thaiDate(pointRead) : thaiDateRange(meta.points?.reference?.readFrom || '', meta.points?.reference?.readOn || '')}`.trim() : '',
+    official ? `จุดตามแผนที่สวน 15 นาทีของ กทม. ${pointRead ? thaiDate(pointRead) : thaiDateRange(meta.points?.official?.readFrom || '', meta.points?.official?.readOn || '')}`.trim() : '',
     unverified ? `พิกัดตามแหล่ง ${thaiDate(meta.points?.source?.snapshot || '')}`.trim() : '',
+    // Outlines, what the map holds inside them and the parks on the map beside the register: the day of the map data.
+    grounds ? groundsSource(meta) : '',
+    // The people a known size is divided by: the month of the civil register's figure.
+    people ? peopleSource(people) : '',
     // Children aged 0–14 in the area: Administrative Area's files name their source and the day they were read.
     trend].filter(Boolean);
   const read = meta.master?.exportedOn ? `<span class="prov-read"> · อ่านทะเบียน ${esc(thaiDate(meta.master.exportedOn))}</span>` : '';
@@ -274,11 +266,12 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
       : narrowed ? '<button type="button" data-action="set-cohort" data-value="all" class="btn quiet">ดูทุกรายการ</button>' : '';
     aha = `<section class="aha${focusMode === 'auto' && count ? ' is-auto' : ''}" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
       ${headlinePair(reg)}
+      ${firstPicture(ctx.picture || {})}
       ${copy}
       ${provinceLine(insight, unit)}${offTotals}
       <div class="aha-actions">${focus}${status}${overview.count ? compare : '<button type="button" data-action="open-table" class="btn quiet">ดูรายชื่อ</button>'}</div></section>`;
   }
-  const pointDetail = overview.listed ? `จุดอ้างอิง ${num(overview.verified)} · ตำแหน่งยังไม่ยืนยัน ${num(overview.unverified)} · ไม่มีหมุด ${num(overview.listed - overview.points)} ${UNIT}` : '';
+  const pointDetail = overview.listed ? `จุดอ้างอิง ${num(overview.reference)} · จุดตามแผนที่ทางการ ${num(overview.official)} · ตำแหน่งยังไม่ยืนยัน ${num(overview.unverified)} · ไม่มีหมุด ${num(overview.listed - overview.points)} ${UNIT}` : '';
   const metrics = `<section class="metrics" aria-label="ตัวเลขรวมของข้อมูลที่เลือก">
     ${metricTile(overview.listed || '—', unit.one, 'park', overview.listed ? `${unit.subject} ${num(overview.listed)} ${unit.one}` : `ไม่พบ${unit.subject}ตามตัวกรองนี้`)}
     ${metricTile(overview.listed ? overview.counted : '—', 'ผ่านเกณฑ์นับ', 'quality', overview.listed ? `ผ่านเกณฑ์นับ ${num(overview.counted)} จาก ${num(overview.listed)} ${unit.one}` : '')}
@@ -288,7 +281,10 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
   const ranked = overview.ranking.filter(a => a.value > 0).length;
   const ranking = areaRanking(overview.ranking, classOf, unit, {title: 'จังหวัดที่มีรายการมากที่สุด', note: `${num(ranked)} จังหวัด`, foot: totalsNote(overview.count, overview.extra)});
   const mix = overview.listed ? `<section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภท')}<span class="hint">${esc(unit.one)}</span></div>${groupBars(overview.mix.byGroup, unit)}</section>` : '';
-  return `${aha}${metrics}${reasonSection(overview.reasons)}${ranking}${mix}${trendSection(ctx)}${actionBar({kind: 'overview'})}${provenance(ctx, `ประเทศไทย · ${num(ctx.index?.areas?.length || 77)} จังหวัด`, {points: overview.verified > 0, unverified: overview.unverified > 0, trend: trendOf(ctx)})}`;
+  const picture = ctx.picture || {};
+  const size = overview.listed ? sizeSection(picture.size, ctx.meta?.size?.classes, {where: picture.where}) : '';
+  return `${unknownNote(ctx.unknown)}${aha}${metrics}${size}${reasonSection(overview.reasons)}${ranking}${mix}${trendSection(ctx)}${actionBar({kind: 'overview'})}${provenance(ctx, `ประเทศไทย · ${num(ctx.index?.areas?.length || 77)} จังหวัด`, {points: overview.reference > 0, official: overview.official > 0, unverified: overview.unverified > 0, trend: trendOf(ctx),
+    grounds: Boolean(picture.size?.outline || picture.mapParks != null), people: picture.capacity ? picture.capacity.month : ''})}`;
 }
 
 /* ---------- Empty selections (EVID-05) ---------- */
@@ -325,25 +321,31 @@ export function renderArea(p, classOf, ctx = {}) {
     ? metricTile(p.listed ? p.counted : '—', 'ผ่านเกณฑ์นับ', 'quality', p.listed ? `ผ่านเกณฑ์นับ ${num(p.counted)} จาก ${num(p.listed)} ${unit.one}ใน${place}` : '')
     : metricTile(p.listed || p.elsewhere ? p.elsewhere : '—', unit.cohort === 'counted' ? 'ยังไม่ผ่านเกณฑ์นับ' : 'ผ่านเกณฑ์นับ', unit.cohort === 'counted' ? 'dataset' : 'quality',
       p.elsewhere ? `${unit.cohort === 'counted' ? 'รายการที่ยังไม่ผ่านเกณฑ์นับ' : 'รายการที่ผ่านเกณฑ์นับ'}ใน${place} ${num(p.elsewhere)} ${UNIT}` : '');
-  const pointDetail = p.listed ? `จุดอ้างอิง ${num(p.verified)} · ตำแหน่งยังไม่ยืนยัน ${num(p.unverified)} · ไม่มีหมุด ${num(p.listed - p.points)} ${UNIT}` : '';
+  const pointDetail = p.listed ? `จุดอ้างอิง ${num(p.reference)} · จุดตามแผนที่ทางการ ${num(p.official)} · ตำแหน่งยังไม่ยืนยัน ${num(p.unverified)} · ไม่มีหมุด ${num(p.listed - p.points)} ${UNIT}` : '';
   const head = `<section class="detail-head">
       <button type="button" class="btn quiet back" data-action="back">กลับ</button>
       <p class="eyebrow">จังหวัด</p>
       <h2>${esc(a.name)}</h2>${LANG === 'en' ? `<p class="subtle" lang="th" translate="no">${esc(a.name)}</p>` : a.nameEn ? `<p class="subtle">${esc(a.nameEn)}</p>` : ''}
       ${rank}
+      ${p.listed ? `<div class="aha area-picture" aria-label="ข้อค้นพบ">${headlinePair({listed: ctx.register?.listed ?? p.listed, counted: ctx.register?.counted ?? p.counted})}${firstPicture(ctx.picture || {})}</div>` : ''}
       <div class="metrics compact">${metricTile(p.listed ? p.count : '—', unit.one, 'park', totalDetail)}${second}${metricTile(share, 'ของยอดทั้งประเทศ', 'rank', shareDetail)}${metricTile(p.listed ? p.points : '—', 'มีหมุด', 'maps', pointDetail)}</div>
-      ${selectionNote(p, place, ctx)}
+      ${selectionNote(p, place, ctx)}${unknownNote(ctx.unknown)}
       ${actionBar({kind: 'area', area: {place, province: a.name}})}
       <div class="detail-actions">${p.listed ? '<button type="button" class="btn" data-action="open-table">ดูรายชื่อ</button><button type="button" class="btn quiet" data-action="open-charts">เปรียบเทียบพื้นที่</button>' : ''}${link(productionLink({province: a.id}), 'ดูใน CityMETER', 'btn quiet source-link')}</div>
     </section>
 `;
   if (!p.listed) return `${head}${trendSection(ctx)}${provenance(ctx, place, {trend: trendOf(ctx)})}`;
-  return `${head}    ${reasonSection(p.reasons)}
+  const picture = ctx.picture || {};
+  // `ctx.levels`: the districts of the province and, where the page has one, the table of ground per person (js/level-panel.js).
+  return `${head}    ${ctx.levels || ''}
+    ${sizeSection(picture.size, ctx.meta?.size?.classes)}
+    ${reasonSection(p.reasons)}
     <section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภท')}<span class="hint">${esc(unit.one)}</span></div>${groupBars(p.byGroup, unit)}</section>
     <section class="panel-section"><div class="section-heading">${heading('park', unit.rows)}<span class="hint">${num(p.listed)} ${esc(unit.one)}</span></div>${parkList(p.rows.slice(0, listLimit))}
       ${p.listed > listLimit ? moreButton(p.listed, unit) : ''}${totalsNote(p.count, p.extra)}</section>
     ${trendSection(ctx)}
-    ${provenance(ctx, place, {points: p.verified > 0, unverified: p.unverified > 0, trend: trendOf(ctx)})}`;
+    ${provenance(ctx, place, {points: p.reference > 0, official: p.official > 0, unverified: p.unverified > 0, trend: trendOf(ctx),
+      grounds: Boolean(picture.size?.outline || picture.mapParks != null), people: picture.capacity ? picture.capacity.month : ''})}`;
 }
 
 /* ---------- A listing ---------- */
@@ -382,12 +384,16 @@ export function renderPark(d, ctx = {}) {
   const operatingChip = r.operating ? `<span class="fact-chip" title="สถานะตามที่แหล่งระบุ">${pic(OPERATING_PIC[r.operating.id] || 'dataset')}${esc(r.operating.th)}</span>` : '';
   const opened = openedText(r.opened);
   const openedChip = opened ? `<span class="fact-chip" title="วันเปิดให้ใช้ครั้งแรกตามที่แหล่งระบุ">${pic('date')}${nw(esc(opened))}</span>` : '';
-  const pointChip = verified
-    ? `<span class="fact-chip" title="จุดอ้างอิงในพื้นที่สวนตาม OpenStreetMap ไม่ใช่ทางเข้า">${pic('maps')}${esc(pointWord(r))}</span>`
+  const isOfficial = r.point === 'official';
+  const pointChip = isOfficial
+    ? `<span class="fact-chip" title="จุดที่แผนที่สวน 15 นาทีของกรุงเทพมหานครให้ไว้ ทะเบียนวิจัยตรวจแล้วว่าอยู่ในเขตที่ระบุ ไม่ใช่ทางเข้า">${pic('maps')}${esc(pointWord(r))}</span>`
+    : verified ? `<span class="fact-chip" title="จุดอ้างอิงในพื้นที่สวนตาม OpenStreetMap ไม่ใช่ทางเข้า">${pic('maps')}${esc(pointWord(r))}</span>`
     : placed ? `<span class="fact-chip is-quiet" title="พิกัดตามที่แหล่งระบุ ทะเบียนวิจัยยังไม่ได้ตรวจ ไม่ใช่ทางเข้า">${pic('maps')}${esc(pointWord(r))}</span>`
       : `<span class="fact-chip is-quiet">${esc(pointWord(r))}</span>`;
   const credit = meta.points?.reference?.credit || null;
-  const point = verified
+  const point = isOfficial
+    ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">จุดตามแผนที่สวน 15 นาทีของกรุงเทพมหานคร${r.pointRef ? ` · ${link(r.pointRef, hostOf(r.pointRef))}` : ''}${r.pointReadOn ? ` · ${nw(esc(thaiDate(r.pointReadOn)))}` : ''}</span>`
+    : verified
     ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">จุดอ้างอิงในพื้นที่สวน${r.pointRef ? ` · ${link(r.pointRef, 'OpenStreetMap')}` : ' · OpenStreetMap'}${credit?.url ? ` · ${link(credit.url, credit.text)}` : ''}${r.pointReadOn ? ` · ${nw(esc(thaiDate(r.pointReadOn)))}` : ''}</span>`
     : placed ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">${esc(POINT_WORDS.source)} · พิกัดตามที่แหล่งระบุ · ${meta.points?.source?.snapshot ? `${nw(`ข้อมูลแหล่ง ${esc(thaiDate(meta.points.source.snapshot))}`)} · ` : ''}ทะเบียนวิจัยยังไม่ได้ตรวจ</span>`
       : '<span>ไม่มีหมุด · อยู่ในจังหวัดตามที่แหล่งระบุ</span>';
@@ -400,8 +406,12 @@ export function renderPark(d, ctx = {}) {
         <p class="eyebrow eyebrow-cue">${esc(d.group?.th || '')}</p>
         <h2${LANG === 'en' && r.nameEn ? ' lang="th" translate="no"' : ''}>${esc(r.name || 'ไม่มีชื่อ')}</h2>
         ${subLine(r, 'branch-name', 'p')}</div></div>
-      <div class="fact-chips">${stateChip}${totalChip}${relatedChip}${areaChip}${districtChip}${accessChip}${operatingChip}${openedChip}${pointChip}</div>
-      ${actionBar({kind: 'park', row: r, area: {place, province: prov}, point: verified ? {lat: r.latitude, lon: r.longitude} : null})}
+      <div class="fact-chips">${stateChip}${totalChip}${relatedChip}${sizeChip(r)}${programmeChip(r)}${areaChip}${ctx.placeChips || districtChip}${accessChip}${operatingChip}${openedChip}${pointChip}</div>
+      ${actionBar({kind: 'park', row: r, area: {place, province: prov}, point: verified ? {lat: r.latitude, lon: r.longitude, kind: r.point} : null})}
+    </section>
+    ${parkShapeSection(r, meta)}
+    ${parkQualitySection(r, meta, {opened})}
+    <section class="detail-foot">
       <details class="source-details"><summary>ที่มาและพิกัด</summary>
         <dl class="facts">
           <dt>แหล่ง</dt><dd>${sources || 'ทะเบียนวิจัย CityMETER Park'}</dd>
@@ -409,10 +419,8 @@ export function renderPark(d, ctx = {}) {
           ${r.nameEn ? `<dt>${ENGLISH_NAME}</dt><dd lang="en">${esc(r.nameEn)}</dd>` : ''}
           <dt>ประเภท</dt><dd>${esc(d.group?.th || '')}</dd>
           <dt>พื้นที่</dt><dd>${esc([prov, district].filter(Boolean).join(' · '))} · ตามที่แหล่งระบุ</dd>
-          ${r.agency ? `<dt>หน่วยงานตามแหล่ง</dt><dd>${esc(r.agency)}</dd>` : ''}
           ${r.access ? `<dt>การเข้าใช้</dt><dd>${esc(r.access.th)}</dd>` : ''}
           ${r.operating ? `<dt>สถานะตามแหล่ง</dt><dd>${esc(r.operating.th)}</dd>` : ''}
-          ${opened ? `<dt>วันเปิด</dt><dd>${esc(opened)} · ตามที่แหล่งระบุ</dd>` : ''}
           <dt>เกณฑ์นับ</dt><dd>${esc(status.word)}${status.id === 'pass' ? '' : `<br>${r.reasons.map(x => esc(x.th)).join('<br>')}`}</dd>
           <dt>ยอดพื้นที่</dt><dd>${r.total ? 'รวมในยอดของจังหวัด' : `${esc(STATUS.outOfTotals)} · ${esc(tied || r.role.th)}`}</dd>
           <dt>พิกัด</dt><dd>${point}</dd>
@@ -422,7 +430,7 @@ export function renderPark(d, ctx = {}) {
       </details>
     </section>
     ${parts}
-    ${provenance(ctx, place, {points: verified, unverified: placed && !verified, checked: r.checkedOn, pointRead: r.pointReadOn})}`;
+    ${provenance(ctx, place, {points: r.point === 'reference', official: isOfficial, unverified: placed && !verified, checked: r.checkedOn, pointRead: r.pointReadOn, grounds: Boolean(r.grounds)})}`;
 }
 
 /* ---------- Active filter chips ---------- */
@@ -434,6 +442,8 @@ export function renderFilterChips(values, labels) {
   if (values.cohort && values.cohort !== 'all') push('cohort', labels.cohort?.[values.cohort] || values.cohort);
   if (values.group) push('group', labels.group[values.group] || values.group);
   if (values.reason) push('reason', labels.reason?.[values.reason] || values.reason);
+  if (values.size) push('size', labels.size?.[values.size] || values.size);
+  if (values.has) push('has', labels.has?.[values.has] || values.has);
   if (values.province) push('province', labels.province[values.province] || values.province);
   return chips.length ? `<ul class="filter-chips" aria-label="ตัวกรองที่ใช้อยู่">${chips.join('')}<li><button type="button" class="filter-chip clear-all" data-action="clear-filter" data-id="all">ล้างทั้งหมด</button></li></ul>` : '';
 }

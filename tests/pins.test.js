@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {separatePins,isSourceVisible,detailCandidates,pointCollection,DETAIL_MIN_ZOOM,MAX_DETAIL_PINS} from '../js/pins.js';
+import {separatePins,isSourceVisible,detailCandidates,pointCollection,DETAIL_MIN_ZOOM,MAX_DETAIL_PINS,NEVER,BELOW_SHAPE} from '../js/pins.js';
+import {readText} from './helpers.js';
 
 const desktop={left:12,right:1012,top:78,bottom:658};
 const repeated=(count,x=512,y=368)=>Array.from({length:count},(_,i)=>({id:`pos-${String(i).padStart(4,'0')}`,x,y}));
@@ -72,7 +73,18 @@ test('only rows with a published point become symbols: one feature per row, coor
  assert.deepEqual(fc.features[2].geometry.coordinates,[100.5,13.7],'co-located rows stay two symbols');
  assert.deepEqual(fc.features.map(f=>f.properties.s),[1,7,2]);
  assert.deepEqual(fc.features.map(f=>f.properties.v),[1,0,0],'v = 1 the reference point the register selected (filled), 0 a position not verified (open) — whatever the listing’s status');
- assert.deepEqual(Object.keys(fc.features[0].properties),['k','s','v'],'no size property: the dataset gives no size to draw');
+ assert.deepEqual(Object.keys(fc.features[0].properties),['k','s','v','z'],'no size property: a pin is one size; z is the zoom from which the listing’s own grounds stand for it');
+ assert.ok(fc.features.every(f=>f.properties.z===NEVER),'without grounds a pin never gives way');
+});
+
+test('a pin gives way to its park’s grounds from the zoom where the grounds are larger than the pin, and only then',()=>{
+ const rows=[{id:'a',longitude:100.5,latitude:13.7,series:1,point:'reference'},{id:'b',longitude:100.6,latitude:13.7,series:1,point:'official'},{id:'c',longitude:100.7,latitude:13.7,series:1,point:'source'}];
+ const fc=pointCollection(rows,r=>({a:14,b:Infinity,c:NaN}[r.id]));
+ assert.deepEqual(fc.features.map(f=>f.properties.z),[14,NEVER,NEVER],'a zoom for the listing whose grounds are read; never for the others');
+ assert.deepEqual(BELOW_SHAPE,['<',['zoom'],['get','z']],'the pin is drawn below that zoom: the shape and the pin never stand for one park together');
+ assert.ok(NEVER>24,'above every zoom the map draws');
+ const src=readText('js/pins.js');
+ for(const layer of ['context','focus','selected']) assert.match(src,new RegExp(`id: PIN_LAYERS\\.${layer},[^;]*filter: BELOW_SHAPE`,'s'),`${layer}: the dot, the symbol and the ring all give way`);
 });
 
 test('detail pins: nearest the centre first, inside the usable map only, bounded',()=>{

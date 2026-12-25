@@ -120,5 +120,6 @@ test('the views: the section under a heading that names it the area’s context,
   const bare = renderArea(buildAreaProfile(rows, 'BKK', index, data.groups, {reasons: data.reasons}), () => '#000', {...ctx, trend: null});
   assert.doesNotMatch(bare, /trend-section|คนตามอายุ/);
   // A listing's own panel shows no area context: the files count people, never a park.
-  assert.match(readText('js/app.js'), /if \(mode === 'area' \|\| mode === 'overview'\) ctx\.trend = trendCtx\(mode === 'area' \? id : ''\);/);
+  // … and so does an open district or subdistrict: the files are read by province.
+  assert.match(readText('js/app.js'), /if \(\(mode === 'area' && !open\) \|\| mode === 'overview'\) ctx\.trend = trendCtx\(mode === 'area' \? id : ''\);/);
 });

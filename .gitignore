@@ -8,3 +8,7 @@ node_modules/
 __pycache__/
 sites/
 .cache/
+# raw OpenStreetMap working files stay outside the repository (data/grounds/ holds only the rings the page draws)
+*.osm
+*.osm.pbf
+*.jsonl

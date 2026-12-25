@@ -61,20 +61,27 @@ test('every panel view ends with one provenance line — dataset · source · da
     assert.ok(/ขอบเขต \S/.test(t), `${name}: boundary`);
     assert.ok(html.includes(`<span class="prov-part prov-method"><a href="${METHOD_URL}"`), `${name}: the method link`);
     assert.equal((html.match(/class="hint panel-foot provenance"/g) || []).length, 1, `${name}: exactly one provenance line`);
-    assert.ok(!/ผู้ใช้สวน|ผู้มาเยือน|ยอดขาย|รายได้|ความหนาแน่น|ต่อประชากร|คุณภาพดี|อันดับคุณภาพ|ไร่|ตร\.กม\./.test(t), `${name}: no visitors, sales, income, density, per-capita, quality rank or park area on screen`);
+    // (A park's own size is on screen since release 0.2.0, in ไร่-งาน-ตร.ว.; a grade of a park never is.)
+    assert.ok(!/ผู้ใช้สวน|ผู้มาเยือน|ยอดขาย|รายได้|ความหนาแน่น|ต่อประชากร|คุณภาพดี|อันดับคุณภาพ|คะแนน|เรตติ้ง|ตร\.กม\./.test(t), `${name}: no visitors, sales, income, density, per-capita, quality rank or grade on screen`);
     // No listing is called open, verified, official or current; the one “ทางเข้า” on screen is the denial in a chip title, never a claim.
     assert.ok(!/ยืนยันแล้ว|เปิดอยู่|เปิดให้บริการอยู่|ทะเบียนทางการ|สวนทั้งหมดของ/.test(t), `${name}: ${(t.match(/.{0,30}(ยืนยันแล้ว|เปิดอยู่|เปิดให้บริการอยู่|ทะเบียนทางการ|สวนทั้งหมดของ).{0,20}/) || [''])[0]}`);
     assert.ok(!/undefined|NaN|\[object/.test(t), `${name}: no leaked value — ${(t.match(/.{0,30}(undefined|NaN|\[object).{0,20}/) || [''])[0]}`);
-    assert.ok(!/แห่ง(?![ก-๙])/.test(t.replace(/แห่งใด|แยกแห่ง/g, '')), `${name}: the unit is the listing, never “แห่ง” — ${(t.match(/.{0,30}แห่ง.{0,10}/) || [''])[0]}`);
+    // (The words under an official size are the register's own, and name the agency's list: “… ของ กทม. (106 แห่ง)”.)
+    const own = data.meta.size.bases.reduce((x, b) => x.split(b.th).join(''), t);
+    assert.ok(!/แห่ง(?![ก-๙])/.test(own.replace(/แห่งใด|แยกแห่ง/g, '')), `${name}: the unit is the listing, never “แห่ง” — ${(own.match(/.{0,30}แห่ง.{0,10}/) || [''])[0]}`);
   }
   const v = views();
   // A view names the source of the points it shows, by kind, with its date; a view without them does not.
   // One listing says the day its own point was read; a view of many says the first and the last day of the rounds.
-  assert.ok(data.meta.points.reference.readDays.some(x => text(v.reference).includes(`จุดอ้างอิง OpenStreetMap ${thaiDate(x.day)} `)) && !text(v.reference).includes('พิกัดตามแหล่ง'));
+  const refText = text(parkOf(pick(r => r.cohort === 'counted' && r.point === 'reference'))), officialText = text(parkOf(pick(r => r.point === 'official')));
+  assert.ok(data.meta.points.reference.readDays.some(x => refText.includes(`จุดอ้างอิง OpenStreetMap ${thaiDate(x.day)} `)) && !refText.includes('พิกัดตามแหล่ง') && !refText.includes('จุดตามแผนที่สวน 15 นาที'));
+  // … a point of the official map names that map, with the day the register read it.
+  assert.ok(officialText.includes(`จุดตามแผนที่สวน 15 นาทีของ กทม. ${thaiDate(data.meta.points.official.readOn)}`) && !officialText.includes('จุดอ้างอิง OpenStreetMap') && !officialText.includes('พิกัดตามแหล่ง'));
+  assert.ok(officialText.includes('จุดตามแผนที่ทางการ') && !officialText.includes('ตำแหน่งยังไม่ยืนยัน'), 'a selected point, said by its kind');
   assert.ok(text(v.overview).includes(`จุดอ้างอิง OpenStreetMap ${thaiDateRange(data.meta.points.reference.readFrom, data.meta.points.reference.readOn)}`));
   assert.ok(text(v.source).includes(`พิกัดตามแหล่ง ${thaiDate(data.meta.points.source.snapshot)}`) && !text(v.source).includes('จุดอ้างอิง OpenStreetMap'));
   assert.ok(!/จุดอ้างอิง OpenStreetMap|พิกัดตามแหล่ง/.test(text(v.plain)));
-  assert.ok(text(v.overview).includes('จุดอ้างอิง OpenStreetMap') && text(v.overview).includes('พิกัดตามแหล่ง'));
+  assert.ok(text(v.overview).includes('จุดอ้างอิง OpenStreetMap') && text(v.overview).includes('จุดตามแผนที่สวน 15 นาทีของ กทม.') && text(v.overview).includes('พิกัดตามแหล่ง'));
   assert.ok(!/จุดอ้างอิง OpenStreetMap|พิกัดตามแหล่ง/.test(text(v.areaEmpty)));
   // The boundary of each view.
   assert.ok(/ขอบเขต ประเทศไทย · 77 จังหวัด/.test(text(v.overview)));
@@ -87,17 +94,17 @@ test('every panel view ends with one provenance line — dataset · source · da
 
 test('first screen: the register’s two numbers, what the rest wait for, the reasons, then the province with the most listings (numerator and denominator)', () => {
   const html = overviewOf(), o = text(html);
-  assert.ok(o.includes('ข้อค้นพบ 2,227 รายการในทะเบียนวิจัย 81 ผ่านเกณฑ์นับ'), o.slice(0, 200));
-  assert.ok(o.includes('อีก 2,146 รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858 รายการ'), o.slice(0, 300));
-  assert.ok(o.includes('จังหวัดที่มีรายการมากที่สุด: กรุงเทพมหานคร 144 จาก 2,107 รายการ (7%) · รองลงมา นครราชสีมา 90 รายการ'), o.slice(0, 500));
-  assert.ok(/2,227 รายการ .*81 ผ่านเกณฑ์นับ .*77 จังหวัด .*1,354 มีหมุด/.test(o), o.slice(0, 700));
-  assert.ok(html.includes('title="จุดอ้างอิง 57 · ตำแหน่งยังไม่ยืนยัน 1,297 · ไม่มีหมุด 873 รายการ"'), 'the pin tile says how many positions are verified');
+  assert.ok(o.includes('ข้อค้นพบ 2,722 รายการในทะเบียนวิจัย 607 ผ่านเกณฑ์นับ'), o.slice(0, 200));
+  assert.ok(o.includes('อีก 2,115 รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,826 รายการ'), o.slice(0, 300));
+  assert.ok(o.includes('จังหวัดที่มีรายการมากที่สุด: กรุงเทพมหานคร 639 จาก 2,602 รายการ (25%) · รองลงมา นครราชสีมา 90 รายการ'), o.slice(0, 500));
+  assert.ok(/2,722 รายการ .*607 ผ่านเกณฑ์นับ .*77 จังหวัด .*1,919 มีหมุด/.test(o), o.slice(0, 700));
+  assert.ok(html.includes('title="จุดอ้างอิง 209 · จุดตามแผนที่ทางการ 524 · ตำแหน่งยังไม่ยืนยัน 1,186 · ไม่มีหมุด 803 รายการ"'), 'the pin tile says how many positions the register selected, by kind');
   // The reasons stand right after the figures, before the ranking: the listings that wait are not behind a switch.
   assert.ok(html.indexOf('reason-section') > html.indexOf('class="metrics"') && html.indexOf('reason-section') < html.indexOf('rank-title'));
-  assert.ok(o.includes('เหตุผลที่ยังไม่ผ่านเกณฑ์นับ') && o.includes('ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858') && o.includes('รอตรวจประเภทและการเข้าใช้ 126'));
+  assert.ok(o.includes('เหตุผลที่ยังไม่ผ่านเกณฑ์นับ') && o.includes('ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,826') && o.includes('รอตรวจประเภทและการเข้าใช้ 126'));
   assert.equal((html.match(/data-action="filter-reason"/g) || []).length, 10, 'each reason filters the page');
   assert.ok(o.includes('จังหวัดที่มีรายการมากที่สุด 77 จังหวัด'));
-  assert.ok(o.includes('ยอดพื้นที่ 2,107 รายการ · อีก 120 รายการ เป็นหรืออาจเป็นส่วนประกอบของสวนอื่น รายการซ้ำ หรือไม่ใช่สวน แสดงในรายชื่อ ไม่รวมในยอด'));
+  assert.ok(o.includes('ยอดพื้นที่ 2,602 รายการ · อีก 120 รายการ เป็นหรืออาจเป็นส่วนประกอบของสวนอื่น รายการซ้ำ หรือไม่ใช่สวน แสดงในรายชื่อ ไม่รวมในยอด'));
   assert.ok(html.includes('data-action="set-cohort" data-value="counted"') && o.includes('ดูที่ผ่านเกณฑ์นับ'), 'the listings that pass are one press away');
   assert.ok(html.includes('data-action="explore-top"') && o.includes('โฟกัสกรุงเทพมหานคร'), 'the whole country by default; the leading province is one press away');
   assert.ok(overviewOf('all', {}, 'auto').includes('data-action="clear-focus"'));
@@ -105,14 +112,14 @@ test('first screen: the register’s two numbers, what the rest wait for, the re
 
 test('under a status or a reason the headline keeps the register’s two numbers and says what is on view', () => {
   const pass = text(overviewOf('counted'));
-  assert.ok(pass.includes('2,227 รายการในทะเบียนวิจัย 81 ผ่านเกณฑ์นับ') && pass.includes('กำลังดูรายการที่ผ่านเกณฑ์นับ 81 รายการ'));
-  assert.ok(pass.includes('จังหวัดที่มีรายการมากที่สุด: กรุงเทพมหานคร 69 จาก 81 รายการ (85%) · รองลงมา นราธิวาส 2 รายการ'), pass.slice(0, 400));
+  assert.ok(pass.includes('2,722 รายการในทะเบียนวิจัย 607 ผ่านเกณฑ์นับ') && pass.includes('กำลังดูรายการที่ผ่านเกณฑ์นับ 607 รายการ'));
+  assert.ok(pass.includes('จังหวัดที่มีรายการมากที่สุด: กรุงเทพมหานคร 595 จาก 607 รายการ (98%) · รองลงมา นราธิวาส 2 รายการ'), pass.slice(0, 400));
   assert.ok(!pass.includes('เหตุผลที่ยังไม่ผ่านเกณฑ์นับ'), 'the listings that pass have no reason to show');
   assert.ok(overviewOf('counted').includes('data-action="set-cohort" data-value="all"') && pass.includes('ดูทุกรายการ'));
   const rest = text(overviewOf('review'));
-  assert.ok(rest.includes('กำลังดูรายการที่ยังไม่ผ่านเกณฑ์นับ 2,146 รายการ') && /จาก 2,026 รายการ/.test(rest), rest.slice(0, 400));
+  assert.ok(rest.includes('กำลังดูรายการที่ยังไม่ผ่านเกณฑ์นับ 2,115 รายการ') && /จาก 1,995 รายการ/.test(rest), rest.slice(0, 400));
   const reason = text(overviewOf('all', {reason: 'access'}));
-  assert.ok(reason.includes('กำลังดูยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858 รายการ') && /75 จาก 1,858 รายการ/.test(reason), reason.slice(0, 400));
+  assert.ok(reason.includes('กำลังดูยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,826 รายการ') && /75 จาก 1,826 รายการ/.test(reason), reason.slice(0, 400));
   // A selection an area total adds nothing of: said so, with the list one press away — never “not found”.
   const partsHtml = overviewOf('all', {reason: 'component'}), parts = text(partsHtml);
   assert.ok(parts.includes('ทั้ง 107 รายการ ไม่รวมในยอดพื้นที่ (เป็นหรืออาจเป็นส่วนประกอบของสวนอื่น รายการซ้ำ หรือไม่ใช่สวน) · ดูได้ในรายชื่อ'), parts.slice(0, 400));
@@ -138,21 +145,21 @@ test('a province: its total with rank and share, how many pass, its reasons, typ
   const html = areaOf('BKK'), t = text(html);
   assert.ok(t.includes('จังหวัด กรุงเทพมหานคร') && t.includes('Bangkok'));
   assert.ok(t.includes('อันดับ 1 จาก 77 จังหวัด'));
-  assert.ok(/144 รายการ .*69 ผ่านเกณฑ์นับ .*7% ของยอดทั้งประเทศ .*52 มีหมุด/.test(t), t.slice(0, 500));
-  assert.ok(html.includes('title="144 จาก 2,107 รายการ"'), 'the share tile carries its numerator and denominator: what the area totals add up to, never every listing');
-  assert.ok(!t.includes('% ของรายการในทะเบียนวิจัย'), 'the share is never said to be of the 2,227 listings');
-  assert.ok(html.includes('title="ยอดพื้นที่ 144 รายการ · อีก 4 รายการแสดงในรายชื่อ ไม่รวมในยอด"'));
-  assert.ok(html.includes('title="ผ่านเกณฑ์นับ 69 จาก 148 รายการในกรุงเทพมหานคร"'));
+  assert.ok(/639 รายการ .*595 ผ่านเกณฑ์นับ .*25% ของยอดทั้งประเทศ .*587 มีหมุด/.test(t), t.slice(0, 500));
+  assert.ok(html.includes('title="639 จาก 2,602 รายการ"'), 'the share tile carries its numerator and denominator: what the area totals add up to, never every listing');
+  assert.ok(!t.includes('% ของรายการในทะเบียนวิจัย'), 'the share is never said to be of every listing of the register');
+  assert.ok(html.includes('title="ยอดพื้นที่ 639 รายการ · อีก 4 รายการแสดงในรายชื่อ ไม่รวมในยอด"'));
+  assert.ok(html.includes('title="ผ่านเกณฑ์นับ 595 จาก 643 รายการในกรุงเทพมหานคร"'));
   assert.equal((html.match(/data-action="select-park"/g) || []).length, 30, 'the first thirty of its listings; the table holds them all');
-  assert.ok(t.includes('ดูทั้งหมด 148 รายการ'));
+  assert.ok(t.includes('ดูทั้งหมด 643 รายการ'));
   assert.ok(html.includes('data-action="filter-group" data-value="campus"') && html.includes('data-action="filter-reason" data-value="access"'));
   assert.ok(html.includes(`href="${productionLink({province: 'BKK'})}"`), 'the province opens in production (no dataset there yet)');
-  assert.equal(filterRows(data.rows, {province: 'BKK'}).length, 148);
+  assert.equal(filterRows(data.rows, {province: 'BKK'}).length, 643);
   // Under one status: what the other status holds in the province, named in its own tile.
   const pass = areaOf('BKK', 'counted');
-  assert.ok(/69 รายการ .*79 ยังไม่ผ่านเกณฑ์นับ .*85% ของยอดทั้งประเทศ/.test(text(pass)), text(pass).slice(0, 400));
-  assert.ok(pass.includes('title="69 จาก 81 รายการ"'));
-  assert.ok(pass.includes('title="รายการที่ยังไม่ผ่านเกณฑ์นับในกรุงเทพมหานคร 79 รายการ"'));
+  assert.ok(/595 รายการ .*48 ยังไม่ผ่านเกณฑ์นับ .*98% ของยอดทั้งประเทศ/.test(text(pass)), text(pass).slice(0, 400));
+  assert.ok(pass.includes('title="595 จาก 607 รายการ"'));
+  assert.ok(pass.includes('title="รายการที่ยังไม่ผ่านเกณฑ์นับในกรุงเทพมหานคร 48 รายการ"'));
 });
 
 test('EVID-05: a province without a listing of the status on view is not covered yet — a dash and its words, never 0; the other listings there are offered', () => {
@@ -291,12 +298,12 @@ test('filter chips: one per active filter, the default status is not a filter, a
 test('charts: provinces by their total and the type matrix; a cell without a listing is a dash (not in the register yet), never 0', () => {
   const {data, index} = load();
   const m = buildChartModel(filterRows(data.rows), index, data.groups);
-  assert.deepEqual(m.areas.slice(0, 2).map(a => [a.id, a.value]), [['BKK', 144], ['NMA', 90]]);
-  assert.deepEqual([m.areas.length, m.totalAreas, m.totalRows, m.listed], [20, 77, 2107, 2227]);
+  assert.deepEqual(m.areas.slice(0, 2).map(a => [a.id, a.value]), [['BKK', 639], ['NMA', 90]]);
+  assert.deepEqual([m.areas.length, m.totalAreas, m.totalRows, m.listed], [20, 77, 2602, 2722]);
   const pass = buildChartModel(filterRows(data.rows, {cohort: 'counted'}), index, data.groups);
-  assert.deepEqual([pass.areas.length, pass.totalAreas, pass.totalRows], [12, 12, 81]);
+  assert.deepEqual([pass.areas.length, pass.totalAreas, pass.totalRows], [12, 12, 607]);
   const matrix = areaMatrix(pass);
-  assert.equal(matrix.cells.reduce((s, c) => s + c.value, 0), 81, 'the cells add up to the totals');
+  assert.equal(matrix.cells.reduce((s, c) => s + c.value, 0), 607, 'the cells add up to the totals');
   assert.ok(matrix.cells.some(c => c.value === 0), 'some cells hold no listing');
   const src = readText('js/charts.js');
   assert.match(src, /cell\.value > 0 \? `\$\{num\(cell\.value\)\} \$\{unit\.one\}` : 'ยังไม่มีในทะเบียน'/);

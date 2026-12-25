@@ -4,7 +4,11 @@
 // nadir, bearing clockwise from north), so the algorithm is checked without a browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wallAzimuth, twoPointBearing, occlusionScore, fitBuilding, screenBounds, CAMERA} from '../js/shell/camera.js';
+import {wallAzimuth, twoPointBearing, occlusionScore, fitBuilding, screenBounds, CAMERA, presetFor} from '../js/shell/camera.js';
+import {readFileSync} from 'node:fs';
+import {openCamera, shapeFrame, OPEN_PRESET, OPEN_FILL, PARK_MAX_ZOOM, POCKET_MAX_ZOOM, NO_SIZE_MAX_ZOOM} from '../js/grounds.js';
+import {circleRing} from '../js/size.js';
+import {squareAround, PARK_BOX_M, SOURCE_BOX_M} from '../js/model.js';
 
 const RAD = Math.PI / 180;
 const LON = 100.544, LAT = 13.744;
@@ -278,4 +282,75 @@ test('two-point bearing avoids a drawn building standing between the camera and 
   assert.equal(occlusionScore(venue, [block], b), 0);
   // A low building far in front stays under the sight line and does not count.
   assert.equal(occlusionScore(venue, [{ring: rect(30, 30, 0, [-160, -160]), height: 6}], 45), 0);
+});
+
+/* ---------- Park: an opened park is seen from above (release 0.2.0, at the owner's request for the demos of open grounds) ---------- */
+
+test('an opened park is seen from above: the shell’s model preset (pitch 60, bearing 28, field of view 14), never the eye-level view of a building', () => {
+  assert.deepEqual([CAMERA.model.pitch, CAMERA.model.bearing, CAMERA.model.fov], [60, 28, 14]);
+  assert.equal(OPEN_PRESET, 'model');
+  const outline = {points: [[LON, LAT]], width: 800}, pocket = {points: [[LON, LAT]], width: 90}, selected = {box: PARK_BOX_M}, unverified = {box: SOURCE_BOX_M};
+  for (const target of [outline, pocket, selected, unverified, null]) {
+    const c = openCamera(target);
+    assert.deepEqual([c.preset, c.bearing], ['model', CAMERA.model.bearing]);
+    assert.ok(CAMERA[c.preset].pitch < CAMERA.eye.pitch, 'above the eye-level view');
+  }
+  // How close: an outline or a circle to zoom 17, a pocket park a level closer, a park without a known size no closer than 16.5.
+  assert.deepEqual([openCamera(outline).maxZoom, openCamera(pocket).maxZoom, openCamera(selected).maxZoom, openCamera(unverified).maxZoom], [PARK_MAX_ZOOM, POCKET_MAX_ZOOM, NO_SIZE_MAX_ZOOM, NO_SIZE_MAX_ZOOM]);
+  assert.equal(NO_SIZE_MAX_ZOOM, 16.5);
+  // … with a margin round a shape.
+  assert.ok(openCamera(outline).fill === OPEN_FILL && OPEN_FILL < 0.9 && OPEN_FILL >= 0.8);
+  // The page opens every park with it, and its own preset for a detail view is never the eye.
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /fitBuilding\(map, shape\.points, \{box, \.\.\.openCamera\(target\), alternates: \[\], minZoom: 12,/);
+  assert.match(app, /const cameraPreset = \(\) => presetFor\(\{view3d: state\.view3d, mode: state\.panel\.mode === 'overview' \? 'overview' : 'detail', twoPoint: false\}\);/);
+  assert.doesNotMatch(app, /preset: [^,}]*'eye'/, 'no eye-angle view on open');
+  for (const twoPoint of [false]) assert.equal(presetFor({view3d: true, mode: 'detail', twoPoint}), 'model');
+  // A building a page colours as the place's own is drawn opaque (this page joins none to a park).
+  const massing = readFileSync(new URL('../js/massing.js', import.meta.url), 'utf8');
+  assert.match(massing, /id: VENUE_LAYER,[\s\S]{0,700}?'fill-extrusion-opacity': 1,/);
+  assert.doesNotMatch(massing, /'fill-extrusion-opacity': 0\.92/);
+});
+
+test('the fit of an opened park: its outline, or the circle of its stated size, fills the free part of the map with a margin; a park without a size is framed round its point at zoom 16.5 or wider', () => {
+  const box = {left: 12, top: 110, right: 960, bottom: 640};
+  const lift = flat => flat.flatMap(([x, y]) => [[x, y, 0], [x, y, 12]]);
+  const fit = target => {
+    const {map, project} = fakeMap({width: 1040, height: 800});
+    const flat = target.points || squareAround(target.anchor[0], target.anchor[1], target.box).slice(0, 4), points = lift(flat);
+    const result = fitBuilding(map, points, {box, ...openCamera(target), alternates: [], minZoom: 12, project, animate: false});
+    return {map, result, b: screenBounds(map, points, project)};
+  };
+  const inside = (b, pad = 0) => b.minX >= box.left + pad && b.maxX <= box.right - pad && b.minY >= box.top + pad && b.maxY <= box.bottom - pad;
+  const fills = b => Math.max((b.maxX - b.minX) / (box.right - box.left), (b.maxY - b.minY) / (box.bottom - box.top));
+
+  // 1 · an outline (600 m × 380 m): the whole ground in the frame, a margin on every side.
+  const ring = rect(600, 380, 15), xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  const outline = shapeFrame({id: 'a', province: 'BKK', grounds: {usable: true, sqm: 228000}, longitude: LON, latitude: LAT, point: 'reference'},
+    {of: () => ({shape: [[ring]], box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]})});
+  assert.equal(outline.kind, 'grounds');
+  const a = fit(outline);
+  assert.deepEqual([a.result.pitch, a.result.bearing, a.map.getVerticalFieldOfView()], [60, 28, 14], 'the model preset, as asked');
+  assert.ok(inside(a.b, 8), `inside the free box with a margin: ${JSON.stringify(a.b)}`);
+  assert.ok(Math.abs(fills(a.b) - OPEN_FILL) < 0.02, `the shape takes ${OPEN_FILL} of the box on its tighter side (${fills(a.b).toFixed(3)})`);
+  assert.ok(a.map.getZoom() <= PARK_MAX_ZOOM);
+
+  // 2 · no outline, an official size and a selected point: the circle of exactly that size is what is framed.
+  const sqm = 2400, circle = shapeFrame({id: 'b', province: 'BKK', officialSqm: sqm, longitude: LON, latitude: LAT, point: 'official'}, {of: () => null});
+  assert.equal(circle.kind, 'circle');
+  assert.ok(Math.abs(circle.width - 2 * 60) < 1, 'a pocket park keeps 60 m each way in the frame, so it is seen with its street');
+  const c = fit(circle);
+  assert.deepEqual([c.result.pitch, c.result.bearing], [60, 28]);
+  assert.ok(inside(c.b, 8) && c.map.getZoom() <= POCKET_MAX_ZOOM, `zoom ${c.map.getZoom()}`);
+  const round = circleRing(LON, LAT, sqm).map(p => c.map.project(p));
+  assert.ok(round.every(p => p.x > box.left && p.x < box.right && p.y > box.top && p.y < box.bottom), 'the whole circle is on screen');
+
+  // 3 · no size at all: a square round the point, never closer than zoom 16.5 — for a selected point and for a position nobody verified.
+  for (const reach of [PARK_BOX_M, SOURCE_BOX_M]) {
+    const p = fit({anchor: [LON, LAT], box: reach});
+    assert.deepEqual([p.result.pitch, p.result.bearing], [60, 28]);
+    assert.ok(p.map.getZoom() <= NO_SIZE_MAX_ZOOM + 1e-9, `zoom ${p.map.getZoom()} for ${reach} m`);
+    const at = p.map.project([LON, LAT]);
+    assert.ok(at.x > box.left && at.x < box.right && at.y > box.top && at.y < box.bottom, 'the point is in the free box');
+  }
 });

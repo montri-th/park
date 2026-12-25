@@ -1,21 +1,27 @@
 # CityMETER · Park
 
-> Listings of public parks in the CityMETER park research register, by province across Thailand: 2,227 listings, of which 81 pass the register's count rule and 2,146 do not pass it yet, each with a stated reason. A research register of source listings, not a census and not a number of parks in Thailand. Register checked 2026-11-13 to 2026-12-25, read 2026-12-25; a demo, not production.
+> Listings of public parks in the CityMETER park research register across Thailand, by province, district and subdistrict: 2,722 listings, of which 607 pass the register's count rule and 2,115 do not pass it yet, each with a stated reason. Where OpenStreetMap has a park's outline the page draws its real grounds, and it says each park's size and what the map holds in it. A research register of source listings, not a census and not a number of parks in Thailand. Register checked 2026-11-13 to 2026-12-25, read 2026-12-25; OpenStreetMap as of 2026-12-24; a demo, not production.
 
 What one figure means:
 - listing (รายการ) = one record of the research register: a source observation, never a field-verified place. Two listings can describe one place (no physical-site id yet).
-- passes the count rule (ผ่านเกณฑ์นับ) = a main park for which the register holds evidence of public use in the period its source reports (81). It does not say the park is open today, free, or open at all hours.
-- does not pass yet = every other listing (2,146): 2,131 wait for a check (รอตรวจ) with the reason, mostly no evidence yet of public use (1,858), and 15 the register has settled as not added (ไม่นับเพิ่ม: a part of another park, a second listing, another kind of place). Waiting does not say the place is not a park or is closed.
+- passes the count rule (ผ่านเกณฑ์นับ) = a main park for which the register holds evidence of public use in the period its source reports (607). It does not say the park is open today, free, or open at all hours.
+- does not pass yet = every other listing (2,115): 2,100 wait for a check (รอตรวจ) with the reason, mostly no evidence yet of public use (1,826), and 15 the register has settled as not added (ไม่นับเพิ่ม: a part of another park, a second listing, another kind of place). Waiting does not say the place is not a park or is closed.
 - every listing is shown, at the owner's request, each with its status; the headline always gives both numbers.
-- area total = listings added once (2,107). A listing the register marks as a part of another park, a possible part or project, a second listing or another kind of place (120) is shown with that label and never added.
-- point = either a reference point the register selected inside the park's own OpenStreetMap area (57, filled symbol) or the coordinate the listing's source gives, position not verified (1,297, open symbol). 873 listings have no point. A point is never an entrance or a boundary.
-- province and district = the labels the source declares; no boundary membership is computed.
-- colour = the LDS 0.9.7 count scale, all 41 samples by rank among the provinces on screen; a measured zero is outlined, a province without a listing is no data, never zero.
-- area context = children aged 0–14 in the civil register of the country or a province over time, read from CityMETER · Administrative Area: people registered in the area, never visitors or users of a park.
+- area total = listings added once (2,602). A listing the register marks as a part of another park, a possible part or project, a second listing or another kind of place (120) is shown with that label and never added.
+- size = the size an official source states where the register holds it with a confirmed unit (619 listings, all in Bangkok), else the area of the OpenStreetMap outline the register matched and marks for use (159 more, said as “about”); otherwise not known (1,944) — never zero. A sum of sizes adds only listings of known size, so it is a lower bound (“at least”) and is always given with the number of listings it adds: the country, at least 21,334 ไร่ (3,413 ha) from 773 of the 2,602 listings in area totals.
+- size classes (pocket under 2 ไร่, small 2–25, mid-size 25–125, large over 125) are the page's own, not an agency's classification.
+- grounds = the outline from OpenStreetMap that the register matched to a listing by a stated rule (254 listings in 56 provinces). A listing with an official size and a selected point but no usable outline is drawn as a dashed circle of exactly that area (478): the park's size, not its shape. Opening a park shows its grounds from above.
+- what the map holds in a park = counts of toilets, drinking water, playgrounds, exercise stations, sports pitches, running tracks, pools, parking and bicycle parking that OpenStreetMap holds inside a usable outline, as of the map's date. What the map does not hold is not proof that it is not there. Hours and wheelchair access only where the map states them.
+- parks on the map that the register does not list (2,879) are a separate layer: nobody has checked that they are open to the public, and they are never added to a number of the register.
+- point = a point the register selected — a reference point inside the park's own OpenStreetMap area (209) or the point of Bangkok's 15-minute park map (524), both a filled symbol — or the coordinate the listing's source gives, position not verified (1,186, open symbol). 803 listings have no point. A point is never an entrance or a boundary.
+- province = the label the source declares. District = the district the source states when it is an exact official name, else the district of the selected point. Subdistrict = only from the selected point; a position nobody verified places nothing, and a listing whose subdistrict cannot be said is listed by name.
+- known park ground per registered person = known size ÷ people in the civil register of the same area: an inference and a lower bound, compared with no standard, shown only for the whole register of an area.
+- colour = the LDS 0.9.7 count scale, all 41 samples by rank among the areas on screen; a measured zero is outlined, an area without a listing is no data, never zero.
+- area context = children aged 0–14 in the civil register of the country or a province over time, read from CityMETER · Administrative Area: people registered in the area, never people who use a park.
 
-Do not infer visits, footfall, demand, quality or green space per person from a listing. Do not read any number here as the number of parks in Thailand or in a province. Figures are fixtures of the read date; recompute from data/parks.json.
+Do not infer how many people use a park, demand or quality from a listing, and do not rank parks: the page grades none. Do not read any number here as the number of parks in Thailand or in an area. Figures are fixtures of the read date; recompute from data/parks.json.
 
 - Page: https://montri-th.github.io/park/
 - Method: DATA_METHOD.md
 - Product statement: PRODUCT_STATEMENT.md
-- Data: data/parks.json (meta, groups, provinces, districts, agencies, parents, urls, cols), data/provinces.geojson, data/build-report.json
+- Data: data/parks.json (meta, groups, provinces, districts, agencies, parents, urls, cols, grounds), data/provinces.geojson, data/grounds/<province>.json (park outlines, © OpenStreetMap contributors, ODbL 1.0), data/build-report.json

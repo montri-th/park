@@ -12,7 +12,10 @@
   "decisions": "MCP_DECISIONS",
   "policy": "MCP_SPATIAL_POLICY",
   "review": "24_REVIEW_315",
-  "pointLog": "GEOCODE_LOG"
+  "pointLog": "GEOCODE_LOG",
+  "outlines": "25_OSM_OUTLINES",
+  "mapParks": "26_OSM_PARKS_NOT_IN_REG",
+  "osmMethod": "27_OSM_METHOD"
  },
  "id": "park_record_id",
  "defaultView": "all",
@@ -26,7 +29,8 @@
    "public_access_status": ["public_access_not_separately_verified"],
    "scope_family": ["nonpark_adjacent_public_space"]
   },
-  "countView": {"id": "id", "where": {"count_eligibility": ["eligible_bounded_source_listed_metric"]}}
+  "countView": {"id": "id", "where": {"count_eligibility": ["eligible_bounded_source_listed_metric"]}},
+  "decisions": {"id": "id", "reasons": "reason_codes", "absent": ["PRK-BMA-f1378109f4bd"], "reasonsBehindTheMainTab": ["PRK-BMA-51c15efa709c", "PRK-BMA-f962a37d62b1"]}
  },
  "countRuleTh": "นับหนึ่งรายการต่อสวนหลักที่ทะเบียนวิจัยมีหลักฐานว่าเปิดให้สาธารณะใช้ในช่วงที่แหล่งรายงาน ไม่นับส่วนประกอบของสวน โครงการ รายการในฐานข้อมูลเดิมที่ยังไม่มีหลักฐานการใช้ และรายการที่ยังไม่มีหลักฐานการเข้าใช้",
  "countRuleEn": "One count per main park for which the research register holds evidence of public use in the period its source reports. Parts of a park, projects, listings of the older base without evidence of use and listings without evidence of access are not counted.",
@@ -135,15 +139,22 @@
   "refHost": "www.openstreetmap.org",
   "kind": "reference",
   "credit": {"text": "© OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright", "license": "ODbL 1.0"},
+  "official": {
+   "when": {"geometry_status": ["official_map_point"], "point_source_type": ["bma_15_minute_map_point"]},
+   "kind": "official",
+   "refHost": "greener.bangkok.go.th",
+   "source": {"th": "แผนที่สวน 15 นาทีของกรุงเทพมหานคร", "en": "Bangkok's 15-minute park map"}
+  },
   "unverified": {
    "when": {"geometry_status": ["unselected;numeric_loose_TH_box_not_validated"]},
    "columns": {"lat": "raw_latitude_text", "lon": "raw_longitude_text", "snapshot": "source_snapshot_date_text"},
    "kind": "source",
    "heldBy": {"id": "key", "column": "review_state", "values": ["hold_raw_source_point_outside_named_osm_park"]}
   },
-  "none": {"unselected;not_collected": "notCollected", "unselected;incomplete_source_pair": "incompletePair", "unselected;invalid_source_coordinate": "invalidPerMaster"},
+  "none": {"unselected;not_collected": "notCollected", "unselected;incomplete_source_pair": "incompletePair", "unselected;invalid_source_coordinate": "invalidPerMaster", "unselected;official_point_outside_stated_district": "officialOutsideDistrict"},
   "kinds": [
    {"id": "reference", "th": "จุดอ้างอิง", "en": "Reference point"},
+   {"id": "official", "th": "จุดตามแผนที่ทางการ", "en": "Official map point"},
    {"id": "source", "th": "ตำแหน่งยังไม่ยืนยัน", "en": "Position not verified"}
   ],
   "borderToleranceM": 2000
@@ -154,15 +165,144 @@
   "when": {"new_3year_status": ["confirmed_first_opening_in_window", "outside_window_as_reported"]},
   "precisions": ["day", "year"]
  },
- "published": ["park_record_id", "name_th", "name_en", "province", "district", "scope_family", "eligibility_status", "count_role", "parent_park_record_id", "parent_park_name_source", "operating_status", "public_access_status", "agency_label_source", "opening_date_text", "opening_date_precision", "new_3year_status", "raw_latitude_text", "raw_longitude_text", "latitude", "longitude", "geometry_status", "source_snapshot_date_text", "point_source_type", "point_source_ref", "point_read_on", "checked_on", "source_urls"],
+ "size": {
+  "column": "area_sqm",
+  "basis": "area_basis",
+  "raw": "raw_area_text",
+  "unit": "raw_area_unit",
+  "unitOf": "rai-ngan-square_wa",
+  "bases": [
+   {"id": "map15", "th": "ขนาดที่ กทม. ระบุบนแผนที่สวน 15 นาที", "en": "The size Bangkok states on its 15-minute park map"},
+   {"id": "list106", "th": "ขนาดในบัญชีสวนหลักและสวนรองของ กทม. (106 แห่ง)", "en": "The size in Bangkok's list of main and secondary parks (106 parks)"}
+  ],
+  "classes": [
+   {"id": "pocket", "th": "สวนหย่อม", "en": "Pocket park", "underRai": 2},
+   {"id": "neighbourhood", "th": "สวนขนาดเล็ก", "en": "Small park", "underRai": 25},
+   {"id": "district", "th": "สวนขนาดกลาง", "en": "Mid-size park", "upToRai": 125},
+   {"id": "large", "th": "สวนขนาดใหญ่", "en": "Large park"}
+  ],
+  "differBy": 0.3333,
+  "capacityTable": ["BKK"]
+ },
+ "programme": {
+  "column": "programme_tag",
+  "status": "programme_status_raw",
+  "values": [
+   {"id": "park15", "th": "สวน 15 นาที", "en": "15-minute park"}
+  ],
+  "statuses": [
+   {"id": "new", "th": "พัฒนาพื้นที่สีเขียวใหม่", "en": "New green space developed"},
+   {"id": "improved", "th": "ปรับปรุงพื้นที่สีเขียวเดิม", "en": "Existing green space improved"}
+  ]
+ },
+ "grounds": {
+  "id": "park_record_id",
+  "name": "name_th",
+  "province": "province",
+  "class": "match_class",
+  "use": "use_on_web",
+  "ref": "osm_ref",
+  "refHost": "www.openstreetmap.org",
+  "sqm": "outline_sqm",
+  "officialSqm": "official_sqm",
+  "date": "osm_data_date",
+  "areaTolerance": {"share": 0.02, "sqm": 10},
+  "classes": [
+   {"id": "own", "use": "yes", "rule": "rule_own", "count": "match_own",
+    "th": "จุดของแถวอยู่ในขอบเขตที่มีชื่อของสวนเอง หรือเป็นแถวเดียวในขอบเขตที่ไม่มีชื่อและขนาดไม่ขัดกับขนาดทางการ",
+    "en": "The row's point lies inside the outline that carries the park's own name, or it is the only row inside an outline without a name and its size does not conflict with the official size"},
+   {"id": "near", "use": "yes", "rule": "rule_near", "count": "match_near",
+    "th": "ชื่อตรงกันและขอบเขตอยู่ห่างจากจุดของแถวไม่เกิน 300 ม.",
+    "en": "The names match and the outline lies no more than 300 m from the row's point"},
+   {"id": "name", "use": "yes", "rule": "rule_name", "count": "match_name",
+    "th": "แถวที่ไม่มีขอบเขต: ชื่อตรงกับสวนบนแผนที่เพียงแห่งเดียวในอำเภอเดียวกัน (หรือชื่อยาว 8 ตัวอักษรขึ้นไปและมีแห่งเดียวในจังหวัดเมื่อไม่รู้อำเภอของแถว) และสวนบนแผนที่หนึ่งแห่งรับได้หนึ่งแถว",
+    "en": "A row without an outline: its name matches exactly one park on the map in the same district (or the name is 8 characters or longer and stands once in the province when the row's district is not known), and one park on the map takes one row"},
+   {"id": "check", "use": "review", "count": "match_check_for_review",
+    "th": "จุดอยู่ในขอบเขตแต่ชื่อคล้ายเพียงบางส่วนหรือขนาดต่างเกิน 2.5 เท่า",
+    "en": "The point lies inside the outline, but the name matches only in part or the size differs by more than 2.5 times"},
+   {"id": "other", "use": "review", "count": "match_other_for_review",
+    "th": "จุดอยู่ในขอบเขตที่มีชื่อของที่อื่น",
+    "en": "The point lies inside an outline that carries the name of another place"},
+   {"id": "shared", "use": "review", "count": "match_shared_for_review",
+    "th": "หลายแถวอยู่ในขอบเขตเดียว",
+    "en": "Several rows lie inside one outline"}
+  ],
+  "reviewRule": {"key": "rule_review", "closing": "สามกลุ่มนี้ยังไม่ใช้บนเว็บ"},
+  "inside": [
+   {"id": "toilets", "column": "inside_toilets", "th": "ห้องน้ำ", "en": "Toilets"},
+   {"id": "water", "column": "inside_water", "th": "น้ำดื่ม", "en": "Drinking water"},
+   {"id": "playground", "column": "inside_playground", "th": "สนามเด็กเล่น", "en": "Playground"},
+   {"id": "fitness", "column": "inside_fitness", "th": "เครื่องออกกำลังกาย", "en": "Exercise station"},
+   {"id": "pitch", "column": "inside_pitch", "th": "สนามกีฬา", "en": "Sports pitch"},
+   {"id": "track", "column": "inside_track", "th": "ลู่วิ่ง", "en": "Running track"},
+   {"id": "pool", "column": "inside_pool", "th": "สระว่ายน้ำ", "en": "Swimming pool"},
+   {"id": "parking", "column": "inside_parking", "th": "ที่จอดรถ", "en": "Parking"},
+   {"id": "bikeParking", "column": "inside_bikeParking", "th": "ที่จอดจักรยาน", "en": "Bicycle parking"}
+  ],
+  "insideColumns": {"key": "inside_columns", "th": "นับจุดและพื้นที่บนแผนที่ที่อยู่ในขอบเขต: ห้องน้ำ น้ำดื่ม สนามเด็กเล่น เครื่องออกกำลังกาย สนามกีฬา ลู่วิ่ง สระว่ายน้ำ ที่จอดรถ ที่จอดจักรยาน"},
+  "filters": ["playground", "track", "toilets"],
+  "hours": "opening_hours_osm",
+  "stated": [
+   {"id": "wheelchair", "column": "wheelchair_osm", "values": [
+    {"id": "yes", "th": "รถเข็นเข้าได้", "en": "Wheelchair accessible"},
+    {"id": "limited", "th": "รถเข็นเข้าได้บางส่วน", "en": "Partly wheelchair accessible"},
+    {"id": "no", "th": "รถเข็นเข้าไม่ได้", "en": "Not wheelchair accessible"}]},
+   {"id": "lit", "column": "lit_osm", "optional": true, "values": [
+    {"id": "yes", "th": "มีไฟส่องสว่าง", "en": "Lit at night"},
+    {"id": "no", "th": "ไม่มีไฟส่องสว่าง", "en": "Not lit"}]},
+   {"id": "fee", "column": "fee_osm", "optional": true, "values": [
+    {"id": "yes", "th": "เก็บค่าเข้า", "en": "Entrance fee"},
+    {"id": "no", "th": "ไม่เก็บค่าเข้า", "en": "No entrance fee"}]},
+   {"id": "dog", "column": "dog_osm", "optional": true, "values": [
+    {"id": "yes", "th": "นำสุนัขเข้าได้", "en": "Dogs allowed"},
+    {"id": "leashed", "th": "นำสุนัขเข้าได้เมื่อใส่สายจูง", "en": "Dogs allowed on a lead"},
+    {"id": "no", "th": "ห้ามนำสุนัขเข้า", "en": "No dogs"}]}
+  ],
+  "method": {
+   "extract": "osm_data_date_utc",
+   "rows": "register_rows",
+   "limits": {"key": "limits",
+    "th": ["สวนบนแผนที่ที่ไม่อยู่ในทะเบียนยังไม่ได้ตรวจว่าเปิดให้คนทั่วไปใช้ จึงไม่นับรวมกับสวนในทะเบียน", "สิ่งที่แผนที่ไม่มีไม่ได้แปลว่าไม่มีจริง", "ยังไม่ได้ตรวจทีละแห่ง"],
+    "en": ["The parks on the map that the register does not list have not been checked for public use, so they are not counted with the register's parks", "What the map does not hold is not proof that it is not there", "Not yet checked one by one"]}
+  },
+  "credit": {"text": "© OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright", "license": "ODbL 1.0"}
+ },
+ "mapParks": {
+  "ref": "osm_ref",
+  "nameTh": "name_th",
+  "nameEn": "name_en",
+  "kind": "kind_osm",
+  "sqm": "outline_sqm",
+  "province": "province_code",
+  "sub": "subdistrict_code",
+  "hours": "opening_hours_osm",
+  "date": "osm_data_date",
+  "status": {"register_status": ["on_the_map_not_in_register"]},
+  "count": "not_in_register_rows",
+  "rule": {"key": "not_in_register_rule",
+   "th": "leisure=park ทุกแห่งตั้งแต่ 400 ตร.ม. · garden เฉพาะที่มีชื่อ · recreation_ground village_green common ที่มีชื่อหรือตั้งแต่ 1,000 ตร.ม.",
+   "en": "every leisure=park of 400 sq m or more · a garden only when it has a name · recreation_ground, village_green and common with a name or of 1,000 sq m or more"},
+  "kinds": [
+   {"id": "park", "th": "สวน", "en": "Park"},
+   {"id": "garden", "th": "สวนจัดแต่ง", "en": "Garden"},
+   {"id": "recreation_ground", "th": "ลานนันทนาการ", "en": "Recreation ground"},
+   {"id": "village_green", "th": "ลานกลางชุมชน", "en": "Village green"},
+   {"id": "common", "th": "ที่สาธารณะส่วนกลาง", "en": "Common"},
+   {"id": "other", "th": "พื้นที่คล้ายสวนประเภทอื่น", "en": "Other park-like area"}
+  ]
+ },
+ "published": ["park_record_id", "name_th", "name_en", "province", "district", "scope_family", "eligibility_status", "count_role", "parent_park_record_id", "parent_park_name_source", "operating_status", "public_access_status", "agency_label_source", "opening_date_text", "opening_date_precision", "new_3year_status", "raw_latitude_text", "raw_longitude_text", "latitude", "longitude", "geometry_status", "source_snapshot_date_text", "point_source_type", "point_source_ref", "point_read_on", "checked_on", "source_urls", "programme_tag", "programme_status_raw", "area_sqm", "area_basis"],
  "limitations": [
   "A research register of source listings, not a census of Thailand's parks: a province or a type without a listing is not covered yet, never a measured zero.",
   "Every listing with a province is shown, at the owner's request, including the listings the register has not finished checking; each carries its status and the reason. A listing is a source observation, never a field-verified place.",
   "A listing passes the register's count rule when it is a main park with evidence of public use in the period its source reports; today's opening hours, fees, closures and day-to-day management are not confirmed for any listing.",
   "One listing is one source identity; a canonical physical site id is still pending in the register, so two listings can describe one place. Listings the register marks as a part of another park, a possible part or project, a second listing of the same park or a place that is not a park stay visible and are not added to an area total.",
   "Province and district are the labels the source declares; no district code or boundary is inferred.",
-  "A reference point lies inside the park's own OpenStreetMap area that the register matched to an official source, never an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
-  "Park area is not published: the register holds raw area values whose unit is not confirmed.",
-  "Presence of a listing is not visits, footfall, demand or quality."
+  "A reference point lies inside the park's own OpenStreetMap area, and an official map point is the point Bangkok's 15-minute park map gives, checked to lie in the stated district: neither is an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
+  "A park's size is the size an official source states, where the register holds one with a confirmed unit (Bangkok's lists), else the size of its outline on OpenStreetMap; every other listing has no known size, which is never a zero. A sum of sizes is a lower bound: it adds only the listings whose size is known.",
+  "Grounds are outlines from OpenStreetMap that the register matched to a listing by its own rules; they are not a cadastral boundary. What is mapped inside an outline is what the map holds: what the map does not hold is not proof that it is not there. A circle of the stated size is not the park's shape.",
+  "The parks on the map that the register does not list have not been checked for public use: they are drawn apart and never added to a count or a size of the register.",
+  "Park area per registered person is an inference from the sizes that are known and the civil register's residents of the area: a lower bound, never compared with a standard.",
+  "Presence of a listing is not use, demand or the condition of a park; the page gives no grade and no order of merit."
  ]
 }

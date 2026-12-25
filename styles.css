@@ -602,7 +602,7 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
   .map-status { display: none; }
   .map-aha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 8px 7px 10px; }
   /* Three lines: the dock says the register's two numbers and how many do not pass yet (English runs longer). */
-  .map-aha h2 { font-size: 13px; line-height: 1.35; font-family: var(--font-body); font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .map-aha h2 { font-size: 13px; line-height: 1.35; font-family: var(--font-body); font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
   /* The province names are on the map (crumb chips, province labels): the dock keeps the finding. */
   .map-aha p, .map-aha .map-aha-crumb { display: none; }
   .crumbs-nav { margin-bottom: 4px; }
@@ -891,3 +891,80 @@ td.num, th.num { text-align: right; }
      moves to a second row. */
   .metrics.compact:has(> .metric:nth-child(4)) { display: grid; grid-template-columns: repeat(4, minmax(min-content, auto)); justify-content: space-between; }
 }
+
+/* 10. Release 0.2.0 — a park's grounds and size, what it holds, districts and subdistricts ---------------------- */
+/* The lines under the register's two numbers: the known size, ground per person, the parks on the map beside the
+   register. A size is a figure of the view: it reads as one. */
+.aha-size, .capacity-line, .aha-map-parks { margin-top: 10px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); }
+.aha-size strong, .capacity-line strong, .aha-map-parks strong { color: var(--text-primary); }
+/* A size is a number with its unit in the reader's own words: the body face, figures of equal width. */
+.size-figure { font-variant-numeric: tabular-nums; }
+.aha-size > strong.size-figure, .capacity-line > strong.size-figure { font-size: 18px; font-weight: 600; }
+.aha-size .pictogram { width: 16px; height: 16px; font-size: 16px; vertical-align: -3px; margin-right: 4px; }
+.capacity-line, .aha-map-parks { padding-top: 10px; border-top: 1px solid var(--border-hairline); }
+.capacity-line .hint, .aha-map-parks .hint { font-size: 12px; }
+.aha-map-parks .link-button { font-size: 12px; font-weight: 400; margin-left: 2px; }
+/* The label of a reading drawn from numbers (the family's word for it): a plain chip, no colour of its own. */
+.evidence-chip { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 8px; margin-right: 4px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); color: var(--text-secondary); font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.aha.area-picture { margin-top: 10px; }
+.aha.area-picture h2.aha-pair .aha-number { font-size: 32px; }
+/* The spread by size: a class with its range under it, the count with what the class adds up to. */
+.size-list .mix-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; white-space: normal; }
+.size-list .mix-label small { color: var(--text-metadata); font-size: 12px; white-space: nowrap; }
+.size-list .mix-value { display: grid; justify-items: end; line-height: 1.25; }
+.size-list .mix-value small { white-space: nowrap; }
+.size-section .section-heading { flex-wrap: wrap; }
+.size-section .section-heading .hint { white-space: normal; }
+.largest-title { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.largest-list { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
+.largest-list small { color: var(--text-metadata); font-size: 12px; }
+/* What the map holds inside a park: each thing with its count. */
+.thing-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.thing-list li { display: inline-flex; align-items: baseline; gap: 6px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); font-size: 13px; line-height: 1.4; }
+.park-shape .facts, .park-quality .facts { grid-template-columns: 96px minmax(0, 1fr); margin-top: 0; }
+.park-shape .section-heading, .park-quality .section-heading { flex-wrap: wrap; }
+.park-shape .section-heading .hint, .park-quality .section-heading .hint { white-space: normal; text-align: right; }
+.detail-foot { display: grid; gap: 6px; }
+/* What a size or a map filter leaves out because it is not known. */
+.unknown-note { margin-top: 0; }
+/* Every district by known park ground per registered person. */
+.capacity-note { font-size: 12px; line-height: 1.7; color: var(--text-secondary); }
+.capacity-scroll { overflow-x: auto; }
+.capacity-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; line-height: 1.4; }
+.capacity-table th { position: static; padding: 6px; border-bottom: 1px solid var(--border-default); background: none; color: var(--text-metadata); font-size: 12px; font-weight: 600; text-align: left; vertical-align: bottom; white-space: normal; }
+.capacity-table td { padding: 6px; border-bottom: 1px solid var(--border-hairline); vertical-align: top; }
+.capacity-table td small { display: block; color: var(--text-metadata); font-size: 12px; line-height: 1.5; }
+.capacity-table td small .nowrap { display: inline-block; }
+.capacity-table th:first-child, .capacity-table td:first-child { inline-size: 2.6em; }
+.capacity-table strong.size-figure { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.capacity-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.capacity-section .section-heading { flex-wrap: wrap; }
+.capacity-section .section-heading .hint { white-space: normal; }
+.level-state { margin: 0; }
+.unplaced-section .hint { margin: 0; }
+/* Map key: a park's grounds (two samples of the count scale, solid), a circle of a stated size (dashed: not a shape),
+   and the switch of the parks on the map that the register does not list (a foundation tone, no fill). */
+.legend-marks i.legend-grounds { flex: 0 0 auto; width: 16px; height: 11px; border: 1.5px solid var(--scale-count-5); border-radius: 3px; background: var(--scale-count-2); }
+.legend-marks i.legend-circle { flex: 0 0 auto; width: 12px; height: 12px; border: 1.5px dashed var(--scale-count-5); border-radius: 50%; }
+.legend-marks i.legend-map-park { flex: 0 0 auto; width: 16px; height: 11px; border: 1.2px solid var(--text-muted); border-radius: 3px; }
+.legend-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 9px 2px 7px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); color: var(--text-primary); font: 400 12px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.legend-toggle[hidden] { display: none; }
+.legend-toggle:hover { background: var(--surface-alt); }
+.legend-toggle[aria-pressed="false"] { border-style: dashed; color: var(--text-metadata); }
+.legend-toggle[aria-pressed="false"] i.legend-map-park { border-style: dashed; }
+.legend-toggle .data-number:empty { display: none; }
+/* The card of a park on the map that the register does not list. */
+.map-park-card { display: grid; gap: 6px; }
+.map-park-card h3 { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.map-park-card p { margin: 0; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.map-park-card .eyebrow, .map-park-card .hint { font-size: 12px; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .park-shape .facts, .park-quality .facts { grid-template-columns: 84px minmax(0, 1fr); }
+  .capacity-table th:nth-child(1), .capacity-table td:nth-child(1) { padding-left: 0; }
+  .capacity-table th:last-child, .capacity-table td:last-child { padding-right: 0; }
+}
+/* One column that never grows past the panel: a long unbroken piece wraps in its own block instead of widening every section. */
+.panel-view { grid-template-columns: minmax(0, 1fr); }
+.detail-head, .panel-section { grid-template-columns: minmax(0, 1fr); }
+/* The boundary of a district or a subdistrict names the areas above it: it wraps like the rest of the line. */
+.provenance [data-prov="boundary"] .prov-keep { white-space: normal; }

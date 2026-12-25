@@ -20,11 +20,18 @@
  * the labels the source declares and are shown as such; no district is assigned. A province without a listing of the
  * reading is not covered yet (no_data), never a measured zero.
  *
- * Points, two kinds (row.point): 'reference' — the point the master selected, inside the park's own OpenStreetMap area,
- * matched to an official source; 'source' — the coordinate the listing's source gives, which the master has not
- * verified (“ตำแหน่งยังไม่ยืนยัน”). Neither is an entrance. A row without a point is never given one.
+ * Points, three kinds (row.point). Two are points the master selected: 'reference' — inside the park's own
+ * OpenStreetMap area — and 'official' — the point an official map gives, which the master checked against the stated
+ * district. 'source' is the coordinate the listing's source gives, which the master has not verified
+ * (“ตำแหน่งยังไม่ยืนยัน”). None is an entrance. A row without a point is never given one.
+ *
+ * Size and grounds (release 0.2.0, js/size.js): `officialSqm` is the size an official source states where the master
+ * holds it with a confirmed unit; `grounds` the OpenStreetMap area the master matched to the listing (its class, and
+ * for the classes the master marks for use its size, what the map holds inside it and what the map states). An outline
+ * the master keeps under review is not the park's grounds: only its class is carried. Nothing here is a grade.
  */
 import {seriesOf} from './cues.js';
+import {knownSqm, sizeClassId} from './size.js';
 
 /** The status filter (“สถานะ”): every listing, the ones that pass the count rule, the ones that do not yet. */
 export const COHORTS = Object.freeze({
@@ -64,11 +71,11 @@ export function statusOf(r) {
 /** "รอตรวจ · ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้" — the status and its reason on one line. */
 export const statusText = r => { const s = statusOf(r); return s.why ? `${s.word} · ${s.why}` : s.word; };
 
-/** The words of a point's kind (data/parks.json `meta.pointKinds`): a selected reference point, or a position not verified. */
-export const POINT_WORDS = Object.freeze({reference: 'จุดอ้างอิง', source: 'ตำแหน่งยังไม่ยืนยัน', none: 'ไม่มีหมุด'});
+/** The words of a point's kind (data/parks.json `meta.pointKinds`): the two kinds the master selected, or a position not verified. */
+export const POINT_WORDS = Object.freeze({reference: 'จุดอ้างอิง', official: 'จุดตามแผนที่ทางการ', source: 'ตำแหน่งยังไม่ยืนยัน', none: 'ไม่มีหมุด'});
 export const pointWord = r => POINT_WORDS[r?.point] || POINT_WORDS.none;
-/** The point the master selected for the listing (inside the park's own area), not a coordinate it has not verified. */
-export const verifiedPoint = r => r?.point === 'reference';
+/** A point the master selected for the listing (inside the park's own area, or the one an official map gives), not a coordinate it has not verified. */
+export const verifiedPoint = r => r?.point === 'reference' || r?.point === 'official';
 
 /** Symbol radius on the map by zoom (px): one size for every park — the dataset gives no size to draw. */
 export const PIN_SCALE = Object.freeze([[6, 3.2], [8, 3.8], [10, 4.6], [12, 5.6], [14, 6.6], [16, 7.4], [18, 8]]);
@@ -140,7 +147,7 @@ export function shortName(name) {
   return short.replace(/^สวน/, '').trim().length >= 2 ? short : original;
 }
 
-export const SCHEMA = 'citymeter-park/1';
+export const SCHEMA = 'citymeter-park/2';
 
 /**
  * Decode data/parks.json into row objects plus dictionaries.
@@ -155,6 +162,21 @@ export function decodeDataset(json, index) {
   const operating = (M.operating || []).map((x, i) => ({...x, index: i}));
   const roles = (M.roles || [{id: 'main', total: true, settled: false, th: '', en: ''}]).map((x, i) => ({...x, index: i}));
   const kinds = ['', ...(M.pointKinds || []).map(k => k.id)];
+  const bases = M.size?.bases || [], programmes = M.programmes || [], programmeStatuses = M.programmeStatuses || [];
+  const sizeClasses = M.size?.classes || [];
+  // The listings the master's outlines tab names, by their position in the file (json.grounds).
+  const G = json.grounds || {}, GM = M.grounds || {}, groundsAt = new Map((G.row || []).map((at, j) => [at, j]));
+  const things = GM.inside || [], statedOf = (GM.stated || []).filter(x => x.id !== 'hours');
+  const groundsOf = i => {
+    const j = groundsAt.get(i);
+    if (j === undefined) return null;
+    const cls = GM.classes?.[G.cls[j]] || null, usable = Boolean(cls?.use && G.osm?.[j]);
+    if (!usable) return {cls, usable: false};
+    const pairs = G.inside?.[j] || [], inside = [];
+    for (let k = 0; k + 1 < pairs.length; k += 2) if (things[pairs[k]]) inside.push({...things[pairs[k]], n: pairs[k + 1]});
+    const stated = statedOf.map(x => ({id: x.id, value: x.values?.[G[x.id]?.[j]] || null})).filter(x => x.value);
+    return {cls, usable: true, osm: G.osm[j], sqm: G.m2[j], inside, hours: G.hours?.[j] || '', stated};
+  };
   const urls = json.urls || [], districts = json.districts || [], districtsEn = json.districtsEn || [], agencies = json.agencies || [], parents = json.parents || [];
   const rows = [], byIndex = new Map();
   let dropped = 0;
@@ -181,8 +203,12 @@ export function decodeDataset(json, index) {
       longitude: placed ? lon : null, latitude: placed ? lat : null,
       point: placed ? kinds[c.pt?.[i]] || '' : '',
       pointRef: c.ptRef[i] >= 0 ? urls[c.ptRef[i]] || '' : '',
-      // The day this listing's reference point was read (the register adds points in rounds).
-      pointReadOn: M.points?.reference?.readDays?.[c.ptRead?.[i]]?.day || '',
+      // The day this listing's selected point was read (the register adds points in rounds).
+      pointReadOn: M.points?.readDays?.[c.ptRead?.[i]]?.day || '',
+      // The size an official source states (square metres) with its basis; null when the register holds none.
+      officialSqm: Number.isFinite(c.size?.[i]) ? c.size[i] : null, sizeBasis: bases[c.sizeBasis?.[i]] || null,
+      programme: programmes[c.prog?.[i]] || null, programmeStatus: programmeStatuses[c.progStatus?.[i]] || null,
+      grounds: groundsOf(i),
       opened: c.opened[i] || '',
       // The day the register last checked this row's evidence (it checks in rounds; every row keeps its own day).
       checkedOn: M.checkedDays?.[c.checked?.[i]]?.day || M.checkedOn || '',
@@ -193,18 +219,29 @@ export function decodeDataset(json, index) {
     };
     byIndex.set(i, row);
     const a = index.byId.get(province);
-    row.haystack = lower([row.name, row.nameEn, row.id, a?.name, a?.nameEn, row.district, row.districtEn, row.agency, group.th, group.short, group.en].filter(Boolean).join(' '));
+    row.haystack = lower([row.name, row.nameEn, row.id, a?.name, a?.nameEn, row.district, row.districtEn, row.agency, group.th, group.short, group.en, row.programme?.th, row.programme?.en].filter(Boolean).join(' '));
+    // The size the page reads (js/size.js) and its class among the page's own classes ('unknown' when it is not known).
+    row.sqm = knownSqm(row);
+    row.sizeClass = sizeClassId(row, sizeClasses);
     rows.push(row);
   }
   // The listing a part or a second listing belongs to, by the master's own record id (never by a name).
   for (const row of rows) { const j = c.related?.[row.index]; if (j >= 0) row.related = byIndex.get(j) || null; }
-  return {meta: M, rows, groups, reasons, access, operating, roles, dropped};
+  return {meta: M, rows, groups, reasons, access, operating, roles, dropped, sizeClasses, things,
+    // the things a reader can ask for with the filter “ตามแผนที่” (scripts/dataset.json grounds.filters)
+    thingFilters: (GM.filters || []).map(id => things.find(x => x.id === id)).filter(Boolean)};
 }
+
+/** Does the map hold this thing inside the listing's grounds? Only a listing with grounds the register marks for use can say yes. */
+export const hasMapped = (r, thing) => Boolean(r?.grounds?.usable && r.grounds.inside.some(x => x.id === thing));
 
 /**
  * Shared filter used by map, counters, charts, panel and table.
- * f = {search, cohort, group, reason, province}. The default status is every listing; an unknown status reads as the
- * default. `reason` is the first reason a listing waits for (so the filter and the reason bars count the same rows).
+ * f = {search, cohort, group, reason, province, size, has}. The default status is every listing; an unknown status
+ * reads as the default. `reason` is the first reason a listing waits for (so the filter and the reason bars count the
+ * same rows). `size` is a size class of the page or 'unknown'; `has` a thing the map holds inside the grounds. Neither
+ * can say “no”: a listing they leave out is one whose fact is not known, and the page says how many those are
+ * (unknownUnder).
  */
 export function filterRows(rows, f = {}) {
   // Every word of the search, anywhere in the park's names, code, group, district, agency or province.
@@ -215,25 +252,41 @@ export function filterRows(rows, f = {}) {
     if (f.group && r.groupId !== f.group) return false;
     if (f.reason && r.review?.id !== f.reason) return false;
     if (f.province && r.province !== f.province) return false;
+    if (f.size && r.sizeClass !== f.size) return false;
+    if (f.has && !hasMapped(r, f.has)) return false;
     return terms.every(t => r.haystack.includes(t));
   });
 }
 
 /**
+ * What the filters “ขนาด” and “ตามแผนที่” leave out because it is not known: {size, has} — the listings under every
+ * other filter whose size is not known (when a size class is asked for), and the ones the map says nothing of (when a
+ * mapped thing is asked for: no grounds yet, or grounds without that thing — what the map does not hold is not proof
+ * that it is not there). 0 when the filter is off.
+ */
+export function unknownUnder(rows, f = {}) {
+  const base = filterRows(rows, {...f, size: '', has: ''});
+  const size = f.size && f.size !== 'unknown' ? base.filter(r => r.sizeClass === 'unknown' && (!f.has || hasMapped(r, f.has))).length : 0;
+  const has = f.has ? base.filter(r => !hasMapped(r, f.has) && (!f.size || r.sizeClass === f.size)).length : 0;
+  return {size, has};
+}
+
+/**
  * Totals for a selection. `listed` is every listing of the selection; `count` is what an area total adds (row.total);
  * `extra` are the listings shown beside it and never added. `counted` pass the count rule, `review` do not yet.
- * `points` carry a point of either kind; `verified` carry the point the master selected.
+ * `points` carry a point of any kind; `verified` carry a point the master selected — `reference` inside the park's own
+ * OpenStreetMap area, `official` from an official map.
  */
 export function summarize(rows) {
-  let points = 0, verified = 0, counted = 0, review = 0, count = 0;
+  let points = 0, verified = 0, official = 0, counted = 0, review = 0, count = 0;
   const provinceSet = new Set();
   for (const r of rows) {
-    if (hasPoint(r)) { points++; if (verifiedPoint(r)) verified++; }
+    if (hasPoint(r)) { points++; if (verifiedPoint(r)) verified++; if (r.point === 'official') official++; }
     if (r.cohort === 'counted') counted++; else review++;
     if (r.total) count++;
     if (r.province) provinceSet.add(r.province);
   }
-  return {listed: rows.length, count, extra: rows.length - count, counted, review, points, verified, unverified: points - verified,
+  return {listed: rows.length, count, extra: rows.length - count, counted, review, points, verified, reference: verified - official, official, unverified: points - verified,
     provinces: provinceSet.size, areas: provinceSet.size};
 }
 

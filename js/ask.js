@@ -6,8 +6,8 @@
  *    answers at the top of the results (AI Overview) and its AI Mode tab carries the question on. Never a link straight
  *    into AI Mode (`udm=50`): Google stops one that comes from another site at “Continue with this search?” (measured on
  *    CityMETER · Hotel 0.3.3 for long and short questions, with or without a referrer);
- *  - Street View — only where the view has a point, and labelled as near the reference point: the point is inside the
- *    park's area, never an entrance;
+ *  - Street View — only where the view has a point the register selected, and labelled as near that point by its kind
+ *    (the reference point inside the park's area, or the point of the official map): never an entrance;
  *  - Google Maps — a search by the park's name + the district the source declares + the province (or "สวนสาธารณะ" +
  *    the province).
  *
@@ -45,9 +45,12 @@ export function contextActions(ctx = {}, lang = LANG) {
     add('ai', 'ถาม Google AI', googleAskURL('สวนสาธารณะในประเทศไทยล่าสุด มีสวนใหม่เปิดหรือประกาศสร้างที่ไหนบ้าง'));
   }
   const p = ctx.point;
-  if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) add('streetview', 'Street View ใกล้จุดอ้างอิง', streetViewURL(p.lat, p.lon));
+  if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) add('streetview', streetViewLabel(p), streetViewURL(p.lat, p.lon));
   return out;
 }
+
+/** “Street View ใกล้จุดอ้างอิง” — the button says which of the register's selected points it opens at (the English page translates it). */
+const streetViewLabel = p => (p.kind === 'official' ? 'Street View ใกล้จุดตามแผนที่ทางการ' : 'Street View ใกล้จุดอ้างอิง');
 
 /** The same actions for an English page: English questions, English names where the data has them. */
 function contextActionsEnglish(ctx = {}) {
@@ -65,7 +68,7 @@ function contextActionsEnglish(ctx = {}) {
     add('ai', 'ถาม Google AI', googleAskURL('Public parks in Thailand: where have new parks opened or been announced lately?'));
   }
   const p = ctx.point;
-  if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) add('streetview', 'Street View ใกล้จุดอ้างอิง', streetViewURL(p.lat, p.lon));
+  if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) add('streetview', streetViewLabel(p), streetViewURL(p.lat, p.lon));
   return out;
 }
 
