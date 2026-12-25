@@ -1,26 +1,31 @@
 {
- "schema": "citymeter-park-build/2",
+ "schema": "citymeter-park-build/3",
  "readOn": "2026-12-25",
- "masterExportSha256": "890ba6b6b708baf3f03ad39d449dc2411181fb072df55e7bcc3437d042d68aee",
+ "masterExportSha256": "90dbe764336af20beeca8bc5a5a9b9a3c45f9fc2f2d0664450a8f867357e0331",
  "masterTitle": "CityMETER Park Thailand — Research Master",
  "tabs": {
-  "02_PARKS": 2227,
-  "MCP_COUNT_VIEW": 81,
-  "MCP_DECISIONS": 2146,
+  "02_PARKS": 2722,
+  "MCP_COUNT_VIEW": 607,
+  "MCP_DECISIONS": 2114,
   "24_REVIEW_315": 315,
-  "GEOCODE_LOG": 58
+  "GEOCODE_LOG": 58,
+  "25_OSM_OUTLINES": 386,
+  "26_OSM_PARKS_NOT_IN_REG": 2879,
+  "27_OSM_METHOD": 27
  },
  "framesSha256": "9f5b57efb0219b7bfe8428f4e32db414e4d2977538010b06e223bd05e6a8ce62",
+ "groundsSha256": "e9a0ff14552b2cc4215bd11c9c9bd2ede9611e9fd3f222582ca5ed02a3c741a5",
+ "osmExtract": "2026-12-24T21:21:14Z",
  "counts": {
-  "rows": 2227,
-  "shownByDefault": 2227,
+  "rows": 2722,
+  "shownByDefault": 2722,
   "withoutProvince": 0,
-  "counted": 81,
-  "review": 2146,
-  "inAreaTotals": 2107,
+  "counted": 607,
+  "review": 2115,
+  "inAreaTotals": 2602,
   "notInAreaTotals": 120,
   "byRole": {
-   "main": 2107,
+   "main": 2602,
    "component": 11,
    "possible": 105,
    "duplicate": 1,
@@ -31,19 +36,19 @@
    "parentNamedInWords": 9
   },
   "reviewByReason": {
-   "access": 1858,
+   "access": 1826,
    "category": 126,
    "component": 107,
    "identity": 25,
    "name": 9,
+   "historical": 7,
    "scope": 7,
-   "historical": 6,
    "nonpark": 4,
    "project": 3,
    "duplicate": 1
   },
   "reviewByAnyReason": {
-   "access": 2124,
+   "access": 2091,
    "historical": 2035,
    "category": 126,
    "component": 116,
@@ -56,7 +61,7 @@
   },
   "groups": {
    "all": {
-    "public_park": 2035,
+    "public_park": 2530,
     "other_setting": 9,
     "botanical": 19,
     "campus": 16,
@@ -64,14 +69,14 @@
     "unresolved": 144
    },
    "counted": {
-    "public_park": 54,
+    "public_park": 580,
     "botanical": 4,
     "campus": 15,
     "unresolved": 6,
     "other_setting": 2
    },
    "review": {
-    "public_park": 1981,
+    "public_park": 1950,
     "other_setting": 7,
     "learning_forest": 4,
     "unresolved": 138,
@@ -85,7 +90,7 @@
    "counted": 12,
    "review": 77,
    "countedByProvince": {
-    "BKK": 69,
+    "BKK": 595,
     "NWT": 2,
     "CBI": 1,
     "CMI": 1,
@@ -99,7 +104,7 @@
     "YST": 1
    },
    "totalsByProvince": {
-    "BKK": 144,
+    "BKK": 639,
     "NMA": 90,
     "CBI": 61,
     "KKN": 56,
@@ -178,7 +183,7 @@
     "RNG": 4
    },
    "allByProvince": {
-    "BKK": 148,
+    "BKK": 643,
     "NMA": 92,
     "CBI": 73,
     "KKN": 60,
@@ -258,28 +263,115 @@
    }
   },
   "placed": {
-   "all": 1354,
-   "none": 873,
+   "all": 1919,
+   "none": 803,
    "reference": {
-    "n": 57,
-    "counted": 57,
-    "review": 0
+    "n": 209,
+    "counted": 59,
+    "review": 150
+   },
+   "official": {
+    "n": 524,
+    "counted": 521,
+    "review": 3
    },
    "source": {
-    "n": 1297,
-    "counted": 3,
-    "review": 1294
+    "n": 1186,
+    "counted": 1,
+    "review": 1185
    }
+  },
+  "size": {
+   "official": 619,
+   "byBasis": {
+    "list106": 106,
+    "map15": 513
+   },
+   "fromOutlineOnly": 159,
+   "known": 778,
+   "officialAndOutline": 95,
+   "differByMoreThanAThird": 26
+  },
+  "programmes": {
+   "park15": 530
+  },
+  "programmeStatuses": {
+   "improved": 174,
+   "new": 356
+  },
+  "grounds": {
+   "byClass": {
+    "own": 177,
+    "near": 34,
+    "name": 43,
+    "check": 45,
+    "other": 83,
+    "shared": 4
+   },
+   "usable": 254,
+   "review": 132,
+   "provinces": 56,
+   "withInside": 101,
+   "inside": {
+    "toilets": 42,
+    "water": 7,
+    "playground": 37,
+    "fitness": 26,
+    "pitch": 48,
+    "track": 4,
+    "pool": 5,
+    "parking": 44,
+    "bikeParking": 6
+   },
+   "stated": {
+    "hours": 34,
+    "wheelchair": 1,
+    "lit": 0,
+    "fee": 0,
+    "dog": 0
+   },
+   "statedColumnsNotInTheSheet": [
+    "lit_osm",
+    "fee_osm",
+    "dog_osm"
+   ]
+  },
+  "drawn": {
+   "grounds": 254,
+   "circle": 478,
+   "sizeWithoutSelectedPoint": 46,
+   "pointOnly": 1187,
+   "none": 757
+  },
+  "mapParks": {
+   "rows": 2879,
+   "named": 1287,
+   "withInside": 443,
+   "withHours": 81,
+   "provinces": 77,
+   "namesNotPublished": 1
   },
   "opened": 6,
   "withEnglishName": 27,
-  "withDistrictLabel": 2182,
-  "withAgencyLabel": 2169
+  "withDistrictLabel": 2678,
+  "withAgencyLabel": 2664
  },
  "checks": {
   "countRuleByColumnsEqualsCountView": true,
-  "decisionTableSplitsTheSame": true,
-  "reasonsDifferFromDecisionTable": [],
+  "decisionTableSplitsTheSame": false,
+  "notInDecisionTable": [
+   "PRK-BMA-f1378109f4bd"
+  ],
+  "outlinesMeasureWhatTheTabStates": true,
+  "methodWordsEqualTheConfig": true,
+  "tabsEqualThePack": {
+   "register": 386,
+   "mapParks": 2879
+  },
+  "reasonsDifferFromDecisionTable": [
+   "PRK-BMA-51c15efa709c",
+   "PRK-BMA-f962a37d62b1"
+  ],
   "pointsWithin2kmOutsideTheirProvince": [
    {
     "id": "PRK-DLA-04059",
@@ -296,14 +388,14 @@
    {
     "id": "PRK-DLA-03461",
     "province": "CBI",
-    "kind": "source",
-    "metresOutside": 31
+    "kind": "reference",
+    "metresOutside": 18
    },
    {
     "id": "PRK-DLA-03544",
     "province": "CBI",
-    "kind": "source",
-    "metresOutside": 66
+    "kind": "reference",
+    "metresOutside": 83
    },
    {
     "id": "PRK-DLA-03676",
@@ -362,8 +454,8 @@
    {
     "id": "PRK-DLA-15189",
     "province": "PTN",
-    "kind": "source",
-    "metresOutside": 18
+    "kind": "reference",
+    "metresOutside": 3
    }
   ],
   "pointsLeftOut": {
@@ -442,13 +534,18 @@
     "PRK-DLA-22307",
     "PRK-DLA-22309",
     "PRK-DLA-22310",
-    "PRK-DLA-22313",
     "PRK-DLA-05349",
     "PRK-DLA-05406",
     "PRK-DLA-05506",
     "PRK-DLA-05520"
    ],
-   "notCollected": 846
+   "officialOutsideDistrict": [
+    "PRK-G15-4d5d4eaafe2b",
+    "PRK-G15-6c6e9adee783",
+    "PRK-G15-80362213d955",
+    "PRK-G15-d150cbeae910"
+   ],
+   "notCollected": 773
   },
   "namesNormalised": 39,
   "linksDropped": 0,
@@ -486,5 +583,13 @@
   "site_identity_status",
   "source_listing_status",
   "source_url_ids"
- ]
+ ],
+ "groundsFiles": {
+  "files": 77,
+  "bytes": 1240777,
+  "largest": [
+   "grounds/BKK.json",
+   257008
+  ]
+ }
 }

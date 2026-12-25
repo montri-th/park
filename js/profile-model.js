@@ -52,7 +52,7 @@ export function buildOverview(scopeRows, index, {groups = [], reasons = []} = {}
   const s = summarize(scopeRows);
   return {ranking: rankAreas(scopeRows, index), mix: mixOf(scopeRows, groups), reasons: reasonMixOf(scopeRows, reasons),
     listed: s.listed, count: s.count, extra: s.extra, counted: s.counted, review: s.review,
-    points: s.points, verified: s.verified, unverified: s.unverified, provinces: s.provinces};
+    points: s.points, verified: s.verified, reference: s.reference, official: s.official, unverified: s.unverified, provinces: s.provinces};
 }
 
 /**
@@ -79,7 +79,7 @@ export function buildAreaProfile(scopeRows, areaId, index, groups, {reasons = []
     coverageState: selectionState(s.listed), scopeCount: scope.count, scopeListed: scope.listed,
     rank: pos >= 0 && s.count > 0 ? pos + 1 : null, rankOf: ranking.filter(a => a.value > 0).length,
     share: scope.count ? (s.count / scope.count) * 100 : null,
-    points: s.points, verified: s.verified, unverified: s.unverified, ...mixOf(mine, groups), reasons: reasonMixOf(mine, reasons),
+    points: s.points, verified: s.verified, reference: s.reference, official: s.official, unverified: s.unverified, ...mixOf(mine, groups), reasons: reasonMixOf(mine, reasons),
     elsewhere: otherRows.filter(r => r.area === areaId).length,
     rows: orderRows(mine),
   };

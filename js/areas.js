@@ -52,7 +52,7 @@ export function groupBy(rows, key) {
 function stats(rows) {
   let points = 0, verified = 0, counted = 0, count = 0;
   for (const r of rows) {
-    if (Number.isFinite(r.latitude)) { points++; if (r.point === 'reference') verified++; }
+    if (Number.isFinite(r.latitude)) { points++; if (r.point === 'reference' || r.point === 'official') verified++; }
     if (r.cohort === 'counted') counted++;
     if (r.total) count++;
   }

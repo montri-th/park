@@ -30,28 +30,46 @@
  * (outline-only provinces, grey dots, pale city massing). From FILL_MAX_ZOOM the fill switches off: the pins, the park
  * areas of the basemap and the buildings carry the reading.
  *
- * Points, two kinds, never mixed: the reference point the register selected inside the park's own area (a filled
- * symbol) and the coordinate the listing's source gives, which the register has not verified (the same symbol, open:
- * “ตำแหน่งยังไม่ยืนยัน”). A listing with a point is looked at in 3D: a square round the point is framed in two-point
- * perspective — wider round a position that is not verified — with the buildings round it drawn in detail. A point is
- * never an entrance; no building is joined to a park, highlighted or named as the park's.
+ * Points, three kinds, never mixed: the two the register selected — the reference point inside the park's own area and
+ * the point an official map gives (filled symbols) — and the coordinate the listing's source gives, which the register
+ * has not verified (the same symbol, open: “ตำแหน่งยังไม่ยืนยัน”). A point is never an entrance; no building is joined
+ * to a park, highlighted or named as the park's.
  *
- * Map clicks, in order: focus pin → จังหวัด (`area-hit`, every zoom). Quiet context dots are never targets.
- * Panel modes: overview | area (a province) | park (with a back stack).
- * URL state (own names, inside): filters, province, areas, view, park, view3d — written in the shared grammar
- * d · at · e · f.* · focus · view · v3d by citymeter-shell (js/shell/url.js), with a browser history entry per level
- * (the back button goes up a level).
+ * What a park is tied to on the map is its grounds (release 0.2.0; js/grounds.js, js/grounds-layers.js): the outline the
+ * register matched to it, drawn from the zoom where it is larger than a pin (the pin gives way there), else a dashed
+ * circle of the size an official source states round a selected point (the park's size, not its shape), else its pin
+ * alone. Opening a listing frames its grounds (or its circle, or a square round its point) from above: the shell's
+ * model preset, so the ground itself is seen and no tower stands in front of it.
+ * The parks on the map that the register does not list are a layer of their own with a switch, never a listing.
+ *
+ * จังหวัด → เขต/อำเภอ → แขวง/ตำบล (js/levels.js, js/level-panel.js, citymeter-shell js/shell/subareas.js): an open province
+ * shows its districts, an open district its subdistricts. A listing stands where the point the register selected puts
+ * it; a position nobody verified places nothing; a listing with only a district label counts in its district.
+ *
+ * Map clicks, in order: focus pin → a park's grounds → a park on the map that the register does not list → an area of
+ * the open level (the shared module) → จังหวัด (`area-hit`, every zoom). Quiet context dots are never targets.
+ * Panel modes: overview | area (a province, or its open district or subdistrict) | park (with a back stack).
+ * URL state (own names, inside): filters, province, district, sub, areas, view, park, view3d — written in the shared
+ * grammar d · at · e · f.* · focus · view · v3d by citymeter-shell (js/shell/url.js), with a browser history entry per
+ * level (the back button goes up a level): at=BKK, at=BKK/D/1047, at=BKK/S/104702.
  */
 import {registerDataNames} from './lang.js';
-import {provinces as provinceList, provinceByCode, provinceCodeFrom, setProvinces, decodeDataset, filterRows, summarize, hasPoint, verifiedPoint, pointWord, frameBoxOf, unitWords, pinRadius, squareAround, COHORTS, DEFAULT_COHORT, POINT_WORDS, PARK_REACH_M} from './model.js';
+import {provinces as provinceList, provinceByCode, provinceCodeFrom, setProvinces, decodeDataset, filterRows, unknownUnder, summarize, hasPoint, verifiedPoint, pointWord, frameBoxOf, unitWords, pinRadius, squareAround, COHORTS, DEFAULT_COHORT, POINT_WORDS, PARK_REACH_M} from './model.js';
 import {buildAreaIndex, attachFrames, areaLabel, areaLocator, recordBounds} from './areas.js';
 import {summarizeAreaInsight, filterAreaRows} from './area-insight.js';
 import {renderInsightChart} from './charts.js';
 import {loadMapLibrary} from './shell/vendors.js';
 import {installBranchPins, DETAIL_MIN_ZOOM} from './pins.js';
-import {installAreaLayers, installAreaLabels, buildAreaModel, labelPool, labelFigure, AREA_MIN_ZOOM, FILL_MAX_ZOOM} from './map-layers.js';
+import {installAreaLayers, installAreaLabels, buildAreaModel, labelPool, labelFigure, firstLineLayerId, AREA_MIN_ZOOM, FILL_MAX_ZOOM} from './map-layers.js';
 import {buildOverview, buildAreaProfile, buildParkDetail, orderRows} from './profile-model.js';
 import {renderOverview, renderArea, renderPark, renderFilterChips, subLine, districtText, statusParts, esc, num} from './panel.js';
+import {sizeSummary, sizeText, classRange, SHAPE_MIN_ZOOM, UNKNOWN} from './size.js';
+import {createGroundsStore, groundsCollection, circleCollection, mapParkCollection, shapeFrame, shapeZoomOf, provincesInView, mapParksIn, openCamera} from './grounds.js';
+import {installGroundsLayers} from './grounds-layers.js';
+import {placeListings, listingsIn, isIn, buildLevel, buildAreaView, capacityTable} from './levels.js';
+import {renderLevelArea, provinceLevels} from './level-panel.js';
+import {mapParkCard, sizeWords, provinceWord} from './facts-panel.js';
+import {createSubareaStore, installSubareaLayers, registerSubareaNames, openedBy, provinceOfCode, districtOfCode, areaName, areaBounds, areaPoints, levelWord, boundaryText} from './shell/subareas.js';
 import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE} from './shell/map-style.js';
 import {installMassing, FOCUS_MIN_ZOOM} from './massing.js';
 import {presetFor, applyPreset, fitPitched, fitBuilding, groundAt} from './shell/camera.js';
@@ -67,9 +85,13 @@ import {MEASURES, contextDocs, contextFile, trendAt, trendBlocks, trendSource, v
 import {pageTitle} from './shell/title.js';
 
 const $ = id => document.getElementById(id);
-const FIELDS = ['search', 'cohort', 'group', 'reason', 'province'];
+const FIELDS = ['search', 'cohort', 'group', 'reason', 'size', 'has', 'province'];
 /** Filters that narrow the reading of a province (the province itself is the selection, not a narrowing). */
-const NARROWING = ['search', 'group', 'reason'];
+const NARROWING = ['search', 'group', 'reason', 'size', 'has'];
+/** Where CityMETER · Administrative Area publishes the people of an area (the family's market pack), relative to this page. */
+const PEOPLE_BASE = '../administrativearea/data/market/';
+/** How long a deep link to a district or subdistrict waits for the outlines of its province before the page shows. */
+const AREA_WAIT_MS = 8000;
 const BANGKOK = {center: [100.56, 13.735], zoom: 9.5};
 /** Release tag of this module (index.html import map). */
 const RELEASE = (() => { try { return new URL(import.meta.url).searchParams.get('v') || ''; } catch { return ''; } })();
@@ -92,6 +114,15 @@ const state = {
   // Children aged 0–14 in the area: Administrative Area's population files, loaded per province the first time a view
   // shows them; the range chip the reader chose; `t`, the period the address names (Christian era).
   trend: {docs: new Map(), loading: new Set(), failed: new Set()}, trendChip: '', t: '',
+  // จังหวัด → เขต/อำเภอ → แขวง/ตำบล: the open district and subdistrict (codes), the outlines (one province at a time),
+  // where every listing of a read province stands, the level on view and its layers on the map.
+  area: {district: '', sub: ''}, subareas: null, places: new Map(), level: null, asked: '', subLayers: null, started: false,
+  // Grounds: the outline files (one province at a time), the shapes on the map, the reader's switch for the parks on
+  // the map that the register does not list, and what was sent to the layers last.
+  grounds: null, groundLayers: null, showMapParks: true, shapes: {rows: null, key: '', grounds: null, circles: null, mapKey: '', mapParks: null},
+  // The people of an area (the family's market pack): one file per province, and one for the country.
+  people: {docs: new Map(), loading: new Set(), failed: new Set()},
+  unknown: null,
 };
 
 /* ---------- address (citymeter-shell, js/shell/url.js) ---------- */
@@ -100,8 +131,9 @@ const state = {
 // the back button goes up a level. `d=park` is this repository's proposal, not a production dataset yet (the registry
 // row research.TH.park has no product dataset id); the `e` kind (`park`: the master's record id) is provisional until
 // the dataset registry declares it.
+// A district is `at=BKK/D/1047`, a subdistrict `at=BKK/S/104702` (the official codes; the province comes from the code).
 const nav = createNavigator(createCodec({
-  dataset: DATASET, levels: ['P'], place: {province: 'province'},
+  dataset: DATASET, levels: ['P', 'D', 'S'], place: {province: 'province', D: 'district', S: 'sub'}, provinceOf: provinceOfCode,
   items: {park: 'park'}, filters: FIELDS,
 }), {onPop: restoreFromHistory});
 
@@ -123,13 +155,111 @@ const focusMode = () => (state.focusAreaIds.length ? 'explicit' : state.focusIds
 const sheetOpen = () => mobilePortrait() && $('panel').classList.contains('is-open');
 const animate = () => !reduced();
 const cssVar = (name, fallback = '') => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-/** A park with a reference point is looked at in two-point perspective (eye), framed to the free part of the map. */
-const twoPoint = () => state.panel.mode === 'park' && hasPoint(rowById(state.panel.id));
-const cameraPreset = () => presetFor({view3d: state.view3d, mode: state.panel.mode === 'overview' ? 'overview' : 'detail', twoPoint: twoPoint()});
+/** A park with a point or with grounds has a frame of its own: seen from above (the model preset), fitted to the free part of the map. */
+const twoPoint = () => state.panel.mode === 'park' && Boolean(focusTarget());
+
+/* ---------- จังหวัด → เขต/อำเภอ → แขวง/ตำบล (js/levels.js, js/shell/subareas.js) ---------- */
+const noArea = () => ({district: '', sub: ''});
+const areaCode = () => state.area.sub || state.area.district;
+/** The open district or subdistrict, once the outlines of its province are read. */
+const openArea = () => (areaCode() && state.subareas?.find(areaCode())) || null;
+/** How the chosen province is read: '' (no province) · 'loading' · 'ready' (by district) · 'failed' (the province alone, as without the outlines). */
+const levelState = () => (state.selectedArea && state.subareas ? state.subareas.stateOf(state.selectedArea) || 'loading' : '');
+/** Ask for the outlines of the province on view: once each time it is opened, so a file that failed is asked for again on the next visit. */
+function readOutlines() {
+  const code = state.selectedArea;
+  if (code === state.asked) return;
+  state.asked = code;
+  if (code) state.subareas.ensure(code);
+}
+/** The codes of the address, or of the last press, as the outlines know them: an unknown subdistrict opens its district, an unknown district its province. */
+function settleArea() {
+  const code = areaCode(), province = provinceOfCode(code);
+  if (!code || state.subareas.stateOf(province) !== 'ready') return;
+  const {district, sub} = openedBy({province, kind: code.length === 6 ? 'S' : 'D', code}, state.subareas);
+  state.area = {district, sub};
+}
+function onOutlines(code, province) {
+  if (LANG === 'en') registerSubareaNames(province);
+  state.places.delete(code);
+  if (provinceOfCode(areaCode()) === code) settleArea();
+  if (!state.started) return;
+  if (code === state.selectedArea) update({fit: Boolean(openArea()) && state.panel.mode !== 'park'});
+  else if (state.panel.mode === 'park' && rowById(state.panel.id)?.province === code) renderPanel();
+}
+function onOutlinesFailed(code, error) {
+  partial('subareas');
+  console.warn('District outlines unavailable', error);
+  if (state.started && code === state.selectedArea) update();
+}
+/** Where every listing of a read province is (js/levels.js placeListings), worked out once. */
+const placesOf = code => { if (!state.places.has(code)) state.places.set(code, placeListings(state.data.rows, state.subareas, code)); return state.places.get(code); };
+/** The areas on view: the districts of the chosen province, or the subdistricts of `district`; null without the outlines. */
+function levelOf(district = state.area.district) {
+  const province = state.selectedArea;
+  return levelState() === 'ready' ? buildLevel(state.scopeRows, {store: state.subareas, places: placesOf(province), province, district}) : null;
+}
+/** Open a district ('1047') or a subdistrict ('104702'). */
+function selectSubarea(code, {fromMap = false} = {}) {
+  const area = state.subareas?.find(code);
+  if (!area || code === areaCode()) return;
+  pushHistory();
+  $('province').value = area.province;
+  state.focusAreaIds = [];
+  state.area = {district: area.district, sub: area.level === 'S' ? area.code : ''};
+  state.panel = {mode: 'area', id: area.province};
+  update({fit: true});
+  if (!fromMap) openMobilePanel();
+  announce(areaName(area, LANG));
+}
+/** The district and the subdistrict a listing stands in, once the outlines of its province are read: {district, sub} as areas, or null each. */
+function placeOfRow(r) {
+  if (!r || !state.subareas?.get(r.province)) return {district: null, sub: null};
+  const at = placesOf(r.province).get(r.id);
+  return {district: at?.district ? state.subareas.find(at.district) : null, sub: at?.sub ? state.subareas.find(at.sub) : null};
+}
+
+/* ---------- people of an area (CityMETER · Administrative Area, the family's market pack) ---------- */
+/**
+ * The registered residents of the country ('TH'), a province ('BKK'), a district ('BKK/D/1047') or a subdistrict
+ * ('BKK/S/104702'): {people, month}, or null while the file is on its way, when the site does not carry it, or when it
+ * has no figure for the place. A view simply has no line per person then.
+ */
+function peopleOf(address) {
+  const file = address === 'TH' ? 'TH.json' : `areas/${String(address).split('/')[0]}.json`;
+  const doc = state.people.docs.get(file);
+  if (!doc) { loadPeople(file); return null; }
+  const people = doc.areas?.[address]?.p?.[0];
+  return Number.isFinite(people) && people > 0 && /^\d{4}-\d{2}$/.test(doc.month || '') ? {people, month: doc.month} : null;
+}
+function loadPeople(file) {
+  const t = state.people;
+  if (t.docs.has(file) || t.loading.has(file) || t.failed.has(file)) return;
+  t.loading.add(file);
+  fetchJSON(`${PEOPLE_BASE}${file}`, {timeout: 90000})
+    .then(doc => {
+      if (doc?.schema !== 'citymeter-market/1' || !doc.areas || typeof doc.areas !== 'object') throw new Error(`Invalid market file ${file}`);
+      t.docs.set(file, doc);
+      if (state.data) renderPanel();
+    })
+    // A 404 is a site that does not carry the shared file yet: the line is not offered there, nothing is missing.
+    .catch(e => { t.failed.add(file); if (e?.status !== 404) partial('people'); console.warn('people', e); })
+    .finally(() => t.loading.delete(file));
+}
+/** Ground per person is said of the whole register of an area, never of a selection a filter narrowed. */
+const wholeReading = () => { const f = values(); return cohort() === 'all' && !NARROWING.some(k => f[k]); };
+/**
+ * The preset of the view. An open park is seen from above (the model preset, at the owner's request for the demos of
+ * open grounds): the ground itself is seen and no tower stands in front of it — never the eye-level view of a building.
+ */
+const cameraPreset = () => presetFor({view3d: state.view3d, mode: state.panel.mode === 'overview' ? 'overview' : 'detail', twoPoint: false});
 
 function saveURL() {
   const f = values(), p = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v && !(k === 'cohort' && v === DEFAULT_COHORT)) p.set(k, v);
+  // The code of the open district or subdistrict names its province too.
+  if (areaCode()) { p.delete('province'); p.set(state.area.sub ? 'sub' : 'district', areaCode()); }
+  if (!state.showMapParks) p.set('mapparks', '0');
   if (state.t) p.set('t', state.t);
   if (state.focusAreaIds.length) p.set('areas', state.focusAreaIds.join(','));
   else if (state.autoFocus) p.set('areas', 'top');
@@ -155,28 +285,39 @@ function applyTheme() {
 }
 
 function disposeSpatial() {
-  for (const k of ['parkLabels', 'terrain', 'massing', 'pins']) { try { state[k]?.dispose(); } catch (e) { console.warn('dispose', k, e); } state[k] = null; }
+  for (const k of ['parkLabels', 'terrain', 'massing', 'pins', 'groundLayers', 'subLayers']) { try { state[k]?.dispose(); } catch (e) { console.warn('dispose', k, e); } state[k] = null; }
   state.areaLayers = null;
+  state.shapes = {rows: null, key: '', grounds: null, circles: null, mapKey: '', mapParks: null};
 }
 
 /* ---------- selection ---------- */
 function update({fit = false} = {}) {
   const f = values();
   // The scope only changes with the filters: a selection reuses it (and the pins keep their context).
-  const scope = {search: f.search, cohort: cohort(), group: f.group, reason: f.reason};
+  const scope = {search: f.search, cohort: cohort(), group: f.group, reason: f.reason, size: f.size, has: f.has};
   const scopeKey = JSON.stringify(scope);
   if (scopeKey !== state.scopeKey) {
     state.scopeRows = filterRows(state.data.rows, scope);
-    // The register under the same search and type, whatever the status or the reason on view: the two numbers of the
-    // headline (listings · listings that pass the count rule) never follow the status filter.
-    state.registerRows = filterRows(state.data.rows, {search: f.search, group: f.group, cohort: 'all'});
-    // What the other status holds under the same search and type, beside a reading narrowed to one status.
-    state.otherRows = scope.cohort === 'all' ? [] : filterRows(state.data.rows, {search: f.search, group: f.group, cohort: scope.cohort === 'counted' ? 'review' : 'counted'});
+    // The register under the same search, type, size and map filters, whatever the status or the reason on view: the two
+    // numbers of the headline (listings · listings that pass the count rule) never follow the status filter.
+    state.registerRows = filterRows(state.data.rows, {search: f.search, group: f.group, size: f.size, has: f.has, cohort: 'all'});
+    // What the other status holds under the same filters, beside a reading narrowed to one status.
+    state.otherRows = scope.cohort === 'all' ? [] : filterRows(state.data.rows, {search: f.search, group: f.group, size: f.size, has: f.has, cohort: scope.cohort === 'counted' ? 'review' : 'counted'});
     state.scopeKey = scopeKey;
   }
   state.selectedArea = f.province && areaById(f.province) ? f.province : '';
   const area = state.selectedArea ? areaById(state.selectedArea) : null;
-  state.baseRows = area ? state.scopeRows.filter(r => r.area === area.id) : state.scopeRows;
+  // A district or a subdistrict is open inside its own province only.
+  if (areaCode() && provinceOfCode(areaCode()) !== state.selectedArea) state.area = noArea();
+  readOutlines();
+  if (state.selectedArea) state.grounds?.ensure(state.selectedArea);
+  state.level = levelOf();
+  const open = openArea();
+  state.baseRows = !area ? state.scopeRows : open ? listingsIn(state.scopeRows.filter(r => r.area === area.id), placesOf(area.id), open.code) : state.scopeRows.filter(r => r.area === area.id);
+  // What the size and the map filters leave out because it is not known, said with its number in the panel.
+  const thing = state.data.things.find(x => x.id === f.has) || null;
+  const lost = unknownUnder(state.data.rows, {...scope, province: state.selectedArea});
+  state.unknown = lost.size || lost.has ? {...lost, thing} : null;
   state.insight = summarizeAreaInsight(state.scopeRows, state.index);
   state.focusIds = state.focusAreaIds.length ? state.focusAreaIds : (state.autoFocus && !area ? state.insight.areaIds : []);
   state.rows = state.focusIds.length ? filterAreaRows(state.baseRows, new Set(state.focusIds)) : state.baseRows;
@@ -198,6 +339,8 @@ function update({fit = false} = {}) {
   $('filter-chips').innerHTML = renderFilterChips(f, {
     cohort: COHORTS, group: Object.fromEntries(state.data.groups.map(g => [g.id, g.th])),
     reason: Object.fromEntries(state.data.reasons.map(x => [x.id, x.th])),
+    size: Object.fromEntries([...state.data.sizeClasses.map(c => [c.id, sizeLabel(c)]), [UNKNOWN, LANG === 'en' ? 'Size not known' : 'ยังไม่รู้ขนาด']]),
+    has: Object.fromEntries(state.data.thingFilters.map(x => [x.id, hasLabel(x)])),
     province: Object.fromEntries(provinceList().map(p => [p.code, p.th]))});
   renderPanel();
   renderLegend();
@@ -216,6 +359,9 @@ function update({fit = false} = {}) {
 
 /** Rows with full detail on the map and in the table: the focused rows. */
 const detailRows = () => state.rows;
+/** The words of a size class and of a thing on the map in a filter, in the page's language. */
+const sizeLabel = c => (LANG === 'en' ? `${c.en} · ${classRange(c, state.data.sizeClasses, 'en')}` : `${c.th} · ${classRange(c, state.data.sizeClasses)}`);
+const hasLabel = x => (LANG === 'en' ? `${x.en} on the map` : `มี${x.th}ตามแผนที่`);
 
 /** Counter + table follow the rows that carry detail. */
 function syncList() {
@@ -239,7 +385,47 @@ function updatePins() {
   if (state.selectedId) state.pins.select(state.selectedId);
   // Names near the middle of the view follow the same focus rows (the open park has its popup instead).
   state.parkLabels?.update(list, {selectedId: state.selectedId});
+  updateShapes(list);
 }
+
+/**
+ * The shapes on the map follow the same rows as the pins: the grounds of the listings whose province is read, the
+ * circles of a stated size, and — whatever the filters, for they are not listings — the parks on the map that the
+ * register does not list. A collection is built again only when its rows or the provinces read have changed.
+ */
+function updateShapes(list = null) {
+  if (!state.groundLayers) return;
+  const sh = state.shapes, read = state.grounds.codes().join(',');
+  const rows = list || sh.rows || [];
+  if (rows !== sh.rows || read !== sh.key) {
+    sh.grounds = groundsCollection(rows, state.grounds);
+    if (rows !== sh.rows) sh.circles = circleCollection(rows);
+    sh.rows = rows; sh.key = read;
+  }
+  if (read !== sh.mapKey) { sh.mapParks = mapParkCollection(state.grounds); sh.mapKey = read; }
+  state.groundLayers.update({grounds: sh.grounds, circles: sh.circles, mapParks: sh.mapParks, selectedId: state.selectedId, showMapParks: state.showMapParks});
+}
+/** The outlines of a province arrived: its pins give way to their grounds, and a park being looked at is framed on its grounds. */
+function onGrounds(code) {
+  if (!state.started) return;
+  if (state.loaded) {
+    state.pins?.update(state.shapes.rows || [], {context: state.scopeRows});
+    if (state.selectedId) state.pins?.select(state.selectedId);
+    updateShapes();
+    renderLegend();
+    if (twoPoint() && rowById(state.panel.id)?.province === code && !state.userCamera) frameFocus();
+  }
+  if (state.selectedArea === code && state.panel.mode === 'area') renderPanel();
+}
+/** Close in, the outline files of the provinces on screen are read (the map never asks for them at country scale). */
+function readGroundsInView() {
+  const map = state.map;
+  if (!map || !state.grounds || map.getZoom() < SHAPE_MIN_ZOOM - 0.5) return;
+  const b = map.getBounds();
+  for (const code of provincesInView(state.index.areas, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]).slice(0, 8)) state.grounds.ensure(code);
+}
+/** The zoom from which a listing's grounds stand for it; Infinity while they are not read (its pin stays). */
+const pinGivesWay = r => (state.grounds?.of(r) ? shapeZoomOf(r) : Infinity);
 
 /* ---------- breadcrumb ---------- */
 /** The page part of the tab title, short: what the view lists (the status on view), then the place. */
@@ -247,7 +433,9 @@ const TITLE_SUBJECT = Object.freeze({all: 'รายการสวน', counted
 function renderCrumbs() {
   const {mode, id} = state.panel;
   const province = mode === 'park' ? rowById(id)?.province || '' : $('province').value;
-  const crumbs = buildBreadcrumb({province});
+  // A listing stands under the district and the subdistrict its selected point puts it in; an open area under its own.
+  const open = openArea(), at = mode === 'park' ? placeOfRow(rowById(id)) : {district: open ? state.subareas.find(open.district) : null, sub: open?.level === 'S' ? open : null};
+  const crumbs = buildBreadcrumb({province, district: at.district, sub: at.sub});
   $('crumbs').innerHTML = renderBreadcrumb(crumbs);
   // Tab title: what the view shows, then the product, ≤ 60 characters (LDS FAVICON-01, js/shell/title.js).
   const place = crumbs[crumbs.length - 1].label;
@@ -326,18 +514,65 @@ function registerOf() {
   return {listed: s.listed, counted: s.counted, review: s.review};
 }
 
+/**
+ * What a view says of size beside the register's two numbers (js/facts-panel.js firstPicture): the known size of `rows`,
+ * the ground per registered person of the place `address` — only for the whole register of the place, never for a
+ * selection a filter narrowed — and how many parks the map holds there that the register does not list (`mapParks`:
+ * null while not known).
+ */
+function pictureOf(rows, {address = 'TH', mapParks = null} = {}) {
+  const size = sizeSummary(rows, state.data.sizeClasses);
+  const residents = wholeReading() && size.known ? peopleOf(address) : null;
+  // The parks on the map beside the register follow no filter of the register: under one, the line says so.
+  const f = values(), narrowed = NARROWING.some(k => f[k]);
+  return {size, mapParks, mapParksShown: state.showMapParks, mapParksNarrowed: narrowed, capacity: residents ? {sqm: size.sqm, known: size.known, total: size.total, people: residents.people, month: residents.month} : null};
+}
+/** The districts of an open province by known park ground per registered person, where the page has that table (data/parks.json meta.size.capacityTable). */
+function capacityOf(province) {
+  if (!(state.data.meta.size?.capacityTable || []).includes(province) || !wholeReading() || levelState() !== 'ready') return null;
+  const whole = peopleOf(province);
+  if (!whole) return null;
+  return {month: whole.month, table: capacityTable(state.scopeRows, {store: state.subareas, places: placesOf(province), province, classes: state.data.sizeClasses, peopleOf: code => peopleOf(`${province}/D/${code}`)?.people})};
+}
+/** The chips of the district and the subdistrict a listing stands in (a press opens them), once the outlines are read; '' before. */
+function placeChips(r) {
+  const at = placeOfRow(r);
+  if (!at.district) return '';
+  return [[at.district, 'select-district'], [at.sub, 'select-subarea']].filter(([a]) => a).map(([a, action]) => `<button type="button" class="fact-chip" data-action="${action}" data-id="${esc(a.code)}" title="${LANG === 'en' ? 'By the outlines of CityMETER · open it' : 'ตามขอบเขตของ CityMETER · กดเพื่อเปิด'}"><i class="pictogram pic-area" aria-hidden="true"></i><span${LANG === 'en' && !a.nameEn ? ' lang="th"' : ''}>${esc(areaName(a, LANG))}</span></button>`).join('');
+}
+
 function renderPanel() {
   const view = $('panel-view');
   const {mode, id} = state.panel;
   renderCrumbs();
-  const groups = state.data.groups, reasons = state.data.reasons, ctx = panelCtx();
-  if (mode === 'area' || mode === 'overview') ctx.trend = trendCtx(mode === 'area' ? id : '');
+  const groups = state.data.groups, reasons = state.data.reasons, ctx = panelCtx(), meta = state.data.meta;
+  ctx.unknown = state.unknown;
+  const open = mode === 'area' ? openArea() : null;
+  if ((mode === 'area' && !open) || mode === 'overview') ctx.trend = trendCtx(mode === 'area' ? id : '');
   let html = '';
-  if (mode === 'area') html = renderArea(buildAreaProfile(state.scopeRows, id, state.index, groups, {reasons, otherRows: state.otherRows}), countClassOf, ctx);
-  else if (mode === 'park') html = renderPark(buildParkDetail(rowById(id), {scopeRows: state.scopeRows, index: state.index, groups, allRows: state.data.rows}), ctx);
+  if (open) {
+    // An open district or subdistrict: the shared module's head and list, with the page's own first picture.
+    const read = state.grounds?.get(open.province), opened = buildAreaView({area: open, rows: state.scopeRows, places: placesOf(open.province), store: state.subareas});
+    // The register's two numbers of the area: under the same filters, whatever the status on view (as a province's).
+    const all = listingsIn(state.registerRows.filter(r => r.province === open.province), placesOf(open.province), open.code);
+    html = renderLevelArea(opened, {ctx, classes: state.data.sizeClasses, unknown: state.unknown, register: {listed: all.length, counted: all.filter(r => r.cohort === 'counted').length},
+      picture: pictureOf(opened.rows, {address: `${open.province}/${open.level}/${open.code}`, mapParks: read ? mapParksIn(read, open.code).length : null})});
+  } else if (mode === 'area') {
+    const mine = state.scopeRows.filter(r => r.area === id), capacity = capacityOf(id);
+    ctx.picture = pictureOf(mine, {address: id, mapParks: meta.mapParks?.byProvince?.[id] ?? 0});
+    ctx.register = {listed: state.registerRows.filter(r => r.area === id).length, counted: state.registerRows.filter(r => r.area === id && r.cohort === 'counted').length};
+    ctx.levels = provinceLevels({level: state.level, state: levelState(), province: id, capacity: capacity?.table, month: capacity?.month});
+    html = renderArea(buildAreaProfile(state.scopeRows, id, state.index, groups, {reasons, otherRows: state.otherRows}), countClassOf, ctx);
+  } else if (mode === 'park') {
+    const r = rowById(id);
+    if (r) { state.subareas?.ensure(r.province); state.grounds?.ensure(r.province); ctx.placeChips = placeChips(r); }
+    html = renderPark(buildParkDetail(r, {scopeRows: state.scopeRows, index: state.index, groups, allRows: state.data.rows}), ctx);
+  }
   if (!html) {
     const overview = buildOverview(state.scopeRows, state.index, {groups, reasons});
     const insight = focusMode() === 'explicit' ? explicitInsight() : state.insight;
+    ctx.picture = pictureOf(state.scopeRows, {address: 'TH', mapParks: meta.mapParks?.n ?? null});
+    ctx.picture.where = new Map(ctx.picture.size.largest.map(r => [r.id, provinceWord(r.province)]));
     html = renderOverview({insight, summary: summarize(state.scopeRows), overview, focusMode: focusMode(), classOf: countClassOf, register: registerOf(), ctx});
     renderMapAha(insight);
   } else {
@@ -346,7 +581,7 @@ function renderPanel() {
   view.innerHTML = html;
   view.dataset.mode = mode;
   $('panel').dataset.mode = mode;
-  const key = `${mode}:${id}:${$('province').value}:${cohort()}`;
+  const key = `${mode}:${id}:${$('province').value}:${areaCode()}:${cohort()}`;
   $('sheet-back').hidden = state.panel.mode === 'overview';
   // A new subject opens the phone sheet at its resting height (short for a park or a province).
   if (key !== renderPanel.lastKey) { $('panel').scrollTop = 0; setSheet(restSheet()); state.readerPitch = false; state.readerMovedAt = 0; }
@@ -354,9 +589,9 @@ function renderPanel() {
 }
 
 /**
- * The phone dock's finding: the register's two numbers (listings · listings that pass the count rule) and how many do
- * not pass yet, then the province with the most listings of the reading. Hidden while the sheet is open or the
- * selection has no listing.
+ * The phone dock's finding: the register's two numbers (listings · listings that pass the count rule), how many do not
+ * pass yet and what the known sizes of the reading add up to (a lower bound, with the number of listings it adds), then
+ * the province with the most listings of the reading. Hidden while the sheet is open or the selection has no listing.
  */
 function renderMapAha(insight) {
   const el = $('map-aha'), u = unit(), reg = registerOf();
@@ -368,16 +603,19 @@ function renderMapAha(insight) {
   const lead = insight.areas.length ? `<p>มากที่สุด: ${names} <span class="nowrap">${num(insight.value)} จาก ${num(insight.total)} ${esc(u.one)}</span></p>` : '';
   // The phone's first screen says how many do not pass yet too (the panel says it under its headline).
   const rest = reg.review ? ` · <span class="nowrap">${num(reg.review)} ยังไม่ผ่าน</span>` : '';
+  // … and the known size of the reading: the number a reader weighs a park by.
+  const size = sizeSummary(state.scopeRows, state.data.sizeClasses, {largest: 0});
+  const known = !size.known ? '' : `\u00a0· <span translate="no">${LANG === 'en' ? `at least ${esc(sizeText(size.sqm, {lang: 'en'}))} from ${new Intl.NumberFormat('en-US').format(size.known)} ${size.known === 1 ? 'listing' : 'listings'} of known size` : `รวมอย่างน้อย ${esc(sizeText(size.sqm))} จาก ${num(size.known)} รายการที่รู้ขนาด`}</span>`;
   const button = !insight.areas.length ? '' : mode === 'auto'
     ? '<button type="button" class="btn" data-action="clear-focus">ดูทุกพื้นที่</button>'
     : '<button type="button" class="btn primary" data-action="explore-top">โฟกัส</button>';
   el.innerHTML = mode === 'explicit'
     ? `<div>${crumb}<h2>โฟกัส ${num(insight.areas.length)} จังหวัด</h2><p>${names} · ${num(insight.value)} ${esc(u.one)}</p></div><button type="button" class="btn" data-action="clear-focus">ดูทุกพื้นที่</button>`
-    : `<div>${crumb}<h2><span class="nowrap">${num(reg.listed)} รายการในทะเบียนวิจัย</span> · <span class="nowrap">${num(reg.counted)} ผ่านเกณฑ์นับ</span>${rest}</h2>${lead}</div>${button}`;
+    : `<div>${crumb}<h2><span class="nowrap">${num(reg.listed)} รายการในทะเบียนวิจัย</span> · <span class="nowrap">${num(reg.counted)} ผ่านเกณฑ์นับ</span>${rest}${known}</h2>${lead}</div>${button}`;
 }
 
 function pushHistory() {
-  state.history.push({...state.panel, province: $('province').value});
+  state.history.push({...state.panel, province: $('province').value, area: {...state.area}});
   if (state.history.length > 20) state.history.shift();
 }
 
@@ -385,8 +623,9 @@ function goBack() {
   // Every level change is a browser history entry (citymeter-shell): go up the way the browser's button does.
   if (nav.canGoBack()) { nav.back(); return; }
   const previous = state.history.pop();
-  if (!previous) { $('province').value = ''; state.panel = overviewPanel(); update({fit: true}); return; }
+  if (!previous) { $('province').value = ''; state.area = noArea(); state.panel = overviewPanel(); update({fit: true}); return; }
   $('province').value = previous.province || '';
+  state.area = previous.area || noArea();
   state.panel = {mode: previous.mode, id: previous.id};
   update({fit: true});
 }
@@ -395,9 +634,10 @@ function goBack() {
 function selectArea(id, {fromMap = false} = {}) {
   const area = areaById(provinceCodeFrom(id) || id);
   if (!area) return;
-  if (state.panel.mode !== 'area' || state.panel.id !== area.id) pushHistory();
+  if (state.panel.mode !== 'area' || state.panel.id !== area.id || areaCode()) pushHistory();
   $('province').value = area.id;
   state.focusAreaIds = [];
+  state.area = noArea();
   state.panel = {mode: 'area', id: area.id};
   update();
   if (!fromMap) openMobilePanel();
@@ -415,9 +655,9 @@ function parkPopup(r) {
 }
 
 /**
- * Open a listing. One with a point is looked at in 3D: a square round the point in two-point perspective, zoomed to
- * fit (wider round a position that is not verified), from every way in (pin, list, table, search, URL). One without a
- * point frames its province.
+ * Open a listing. One with grounds, a circle of its stated size or a point is looked at in 3D from above: its shape,
+ * or a square round its point (wider round a position that is not verified), zoomed to fit, from every way in (pin,
+ * list, table, search, URL). One without a point frames its province.
  */
 function selectPark(id, {fly = true, showPopup = false, fromPin = false} = {}) {
   const r = rowById(id);
@@ -457,8 +697,7 @@ function selectPark(id, {fly = true, showPopup = false, fromPin = false} = {}) {
 
 /* ---------- park camera ---------- */
 
-/** The closest the park camera goes (the squares it frames and shapes are js/model.js frameBoxOf and PARK_REACH_M). */
-const PARK_MAX_ZOOM = 17;
+/* How close the park camera goes, its preset and its margin: js/grounds.js#openCamera. */
 /** Refits of one frame when the free box or the ground under it changes; never after the user has moved the map. */
 const MAX_REFITS = 3, MAX_GROUND_REFITS = 3;
 
@@ -469,6 +708,9 @@ const MAX_REFITS = 3, MAX_GROUND_REFITS = 3;
 function focusTarget() {
   if (state.panel.mode !== 'park') return null;
   const r = rowById(state.panel.id);
+  // Its grounds, once their file is read, else the circle of its stated size: the frame holds the whole shape.
+  const frame = r ? shapeFrame(r, state.grounds) : null;
+  if (frame) return {id: `park:${r.id}:${frame.kind}`, anchor: frame.anchor, points: frame.points, width: frame.width};
   return hasPoint(r) ? {id: `park:${r.id}`, anchor: [r.longitude, r.latitude], box: frameBoxOf(r)} : null;
 }
 
@@ -479,8 +721,8 @@ function focusTarget() {
 function focusShape(target = focusTarget()) {
   if (!target) return {points: []};
   const ground = state.map?.terrain && state.view3d ? groundAt(state.map, target.anchor) : null;
-  const points = squareAround(target.anchor[0], target.anchor[1], target.box).slice(0, 4).flatMap(([x, y]) => (
-    ground === null ? [[x, y, 0], [x, y, 12]] : [[x, y, 0, ground], [x, y, 12, ground]]));
+  const flat = target.points || squareAround(target.anchor[0], target.anchor[1], target.box).slice(0, 4);
+  const points = flat.flatMap(([x, y]) => (ground === null ? [[x, y, 0], [x, y, 12]] : [[x, y, 0, ground], [x, y, 12, ground]]));
   return {points};
 }
 
@@ -506,8 +748,9 @@ function visibleBox() {
 }
 
 /**
- * Park camera: the square round the open park's reference point fills the free part of the map, in two-point
- * perspective in 3D and flat in 2D. Returns false when the open panel has nothing to frame.
+ * Park camera: the open park's grounds — its outline, the circle of its stated size, or a square round its point —
+ * fill the free part of the map, seen from above in 3D (the model preset) and flat in 2D. Returns false when the open
+ * panel has nothing to frame.
  */
 function frameFocus({instant = false} = {}) {
   const map = state.map;
@@ -524,10 +767,12 @@ function frameFocus({instant = false} = {}) {
     const [q0] = shape.points;
     const b = shape.points.reduce((acc, q) => acc.extend([q[0], q[1]]), new maplibregl.LngLatBounds([q0[0], q0[1]], [q0[0], q0[1]]));
     const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-    fitPitched(map, b, {preset: 'plan', padding: {top: box.top, left: box.left, right: W - box.right, bottom: H - box.bottom}, maxZoom: PARK_MAX_ZOOM, minZoom: 13, animate: animate() && !instant});
+    fitPitched(map, b, {preset: 'plan', padding: {top: box.top, left: box.left, right: W - box.right, bottom: H - box.bottom}, maxZoom: openCamera(target).maxZoom, minZoom: 12, animate: animate() && !instant});
     return true;
   }
-  fitBuilding(map, shape.points, {box, bearing: map.getBearing(), alternates: [], maxZoom: PARK_MAX_ZOOM, animate: animate() && !instant});
+  // From above: the model preset, fitted to the park's outline or the circle of its size with a margin; a park without
+  // a known size round its point and no closer than zoom 16.5 (js/grounds.js#openCamera).
+  fitBuilding(map, shape.points, {box, ...openCamera(target), alternates: [], minZoom: 12, animate: animate() && !instant});
   return true;
 }
 
@@ -565,6 +810,7 @@ function clearFocus() { state.autoFocus = false; state.focusAreaIds = []; update
 
 function resetToOverview({fit = true} = {}) {
   state.focusAreaIds = [];
+  state.area = noArea();
   $('province').value = '';
   state.panel = overviewPanel();
   state.history = [];
@@ -575,7 +821,7 @@ function clearFilter(key) {
   if (key === 'all') { $('filters').reset(); $('cohort').value = DEFAULT_COHORT; refreshOptionCounts(); resetToOverview(); return; }
   if (key === 'cohort') { $('cohort').value = DEFAULT_COHORT; refreshOptionCounts(); }
   else if (FIELDS.includes(key)) $(key).value = '';
-  if (key === 'province') { state.panel = overviewPanel(); state.history = []; }
+  if (key === 'province') { state.area = noArea(); state.panel = overviewPanel(); state.history = []; }
   update({fit: key !== 'search'});
 }
 
@@ -595,6 +841,17 @@ function filterReason(id) {
 function filterGroup(id) {
   if (![...$('group').options].some(o => o.value === id)) return;
   $('group').value = id;
+  state.focusAreaIds = [];
+  state.history = [];
+  const keep = state.panel.mode === 'area';
+  if (!keep) state.panel = overviewPanel();
+  update({fit: !keep});
+}
+
+/** A size row in a panel: filter to that size class (or to the listings whose size is not known), staying where the reader is. */
+function filterSize(id) {
+  if (![...$('size').options].some(o => o.value === id)) return;
+  $('size').value = $('size').value === id ? '' : id;
   state.focusAreaIds = [];
   state.history = [];
   const keep = state.panel.mode === 'area';
@@ -627,7 +884,10 @@ function onPanelAction(event) {
   const {action, id, value} = target.dataset;
   switch (action) {
     case 'select-area': selectArea(id); break;
+    case 'select-district': case 'select-subarea': case 'crumb-area': case 'crumb-sub': selectSubarea(id); break;
     case 'select-park': selectPark(id); break;
+    case 'filter-size': filterSize(value); break;
+    case 'toggle-map-parks': toggleMapParks(); renderPanel(); document.querySelector('#panel-view [data-action="toggle-map-parks"]')?.focus({preventScroll: true}); break;
     case 'filter-group': filterGroup(value); break;
     case 'filter-reason': filterReason(value); break;
     case 'set-cohort': setCohort(value); break;
@@ -656,12 +916,12 @@ function terrainColors() {
 }
 
 /**
- * Key of the park symbols: filled = the reference point the register selected, open = a position not verified (the
- * shape and colour say the group).
+ * Key of the park symbols: filled = a point the register selected (inside the park's own area, or from an official
+ * map), open = a position not verified (the shape and colour say the group).
  */
 function pinKeyHTML() {
   const series = state.data?.groups?.[0]?.series || 1;
-  return `<span class="size-step">${cueMarkup(series)}<span>${POINT_WORDS.reference}</span></span><span class="size-step">${cueMarkup(series, {className: 'is-open'})}<span>${POINT_WORDS.source}</span></span>`;
+  return `<span class="size-step">${cueMarkup(series)}<span>จุดที่ทะเบียนเลือก</span></span><span class="size-step">${cueMarkup(series, {className: 'is-open'})}<span>${POINT_WORDS.source}</span></span>`;
 }
 
 /** Map status: pin + number in view (icons instead of long text); the sentence is the title. */
@@ -676,17 +936,62 @@ function renderMapStatus(stats) {
   const context = document.querySelector('.legend-context-item'), buildings = document.querySelector('.legend-massing-item');
   if (context) context.hidden = !stats.contextRows;
   if (buildings) buildings.hidden = !(stats.zoom >= FOCUS_MIN_ZOOM);
+  renderShapeKey();
+}
+/**
+ * The key of the shapes, only for what is drawn at this zoom: a park's grounds, a circle of a stated size, and the
+ * switch of the parks on the map that the register does not list (with how many of them are on screen).
+ */
+function renderShapeKey() {
+  const map = state.map, layers = state.groundLayers;
+  const near = Boolean(map && layers && map.getZoom() >= SHAPE_MIN_ZOOM);
+  const b = near ? map.getBounds() : null, view = b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null;
+  const drawn = near ? layers.drawn(view) : {grounds: 0, circles: 0, mapParks: 0};
+  $('legend-grounds').hidden = !drawn.grounds;
+  $('legend-circle').hidden = !drawn.circles;
+  const toggle = $('toggle-map-parks');
+  toggle.hidden = !near;
+  toggle.setAttribute('aria-pressed', String(state.showMapParks));
+  if (!near) return;
+  // How many of them are on screen (their own count, never added to the register's).
+  const [w, s, e, n] = view, at = Math.floor(map.getZoom());
+  let inView = 0;
+  for (const code of state.grounds.codes()) for (const x of state.grounds.get(code).map) if (x.zoom <= at && !(x.box[2] < w || x.box[0] > e || x.box[3] < s || x.box[1] > n)) inView++;
+  $('map-park-count').textContent = state.showMapParks ? num(inView) : '';
+  toggle.title = `${LANG === 'en' ? 'Parks on the map that the register does not list: not yet checked for public use, never counted with the register' : 'สวนบนแผนที่ OpenStreetMap ที่ทะเบียนวิจัยยังไม่มี ยังไม่ได้ตรวจว่าเปิดให้คนทั่วไปใช้ ไม่นับรวมกับทะเบียน'}${state.showMapParks ? ` · ${LANG === 'en' ? `${num(inView)} on screen` : `ในจอ ${num(inView)} แห่ง`}` : ''}`;
+}
+/** The reader's switch for the parks on the map that the register does not list. */
+function toggleMapParks() {
+  state.showMapParks = !state.showMapParks;
+  state.popup?.remove(); state.popup = null;
+  updateShapes();
+  renderShapeKey();
+  saveURL();
+  announce(LANG === 'en' ? (state.showMapParks ? 'Showing the parks on the map that the register does not list' : 'Hiding the parks on the map that the register does not list') : state.showMapParks ? 'แสดงสวนบนแผนที่ที่ยังไม่อยู่ในทะเบียน' : 'ซ่อนสวนบนแผนที่ที่ยังไม่อยู่ในทะเบียน');
 }
 function renderLegend() {
-  const u = unit(), steps = $('legend-steps'), m = state.areaModel;
-  $('legend-title').textContent = `จังหวัด · ${u.label}`;
-  // All 41 LDS samples with value ticks (the family's standing rule), plus the no-data swatch: a province without a
-  // listing an area total adds is not covered yet, never zero.
-  steps.innerHTML = m?.ramp?.levels.length
-    ? `${rampLegendHTML(m.ramp, {zero: m.zeroCount > 0, zeroTitle: `ยอดพื้นที่ 0 · มีรายการที่ไม่รวมในยอด ${num(m.zeroCount)} จังหวัด`})}${m.noDataCount ? `<span class="legend-step ramp-nodata" title="ยังไม่มี${esc(u.subject)}ในทะเบียน ${num(m.noDataCount)} จังหวัด"><i class="legend-nodata" aria-hidden="true"></i>ยังไม่มี</span>` : ''}`
-    : `<span class="hint">${state.scopeRows.length ? 'รายการตามตัวกรองนี้ไม่รวมในยอดพื้นที่' : `ไม่มี${esc(u.subject)}ในตัวกรองนี้`}</span>`;
-  spaceTicks(steps);
-  $('legend-areas').title = `${u.label}ต่อจังหวัด (ยอดพื้นที่) · สีเข้ม = มาก · ลายทแยง = ยังไม่มีในทะเบียน`;
+  const u = unit(), steps = $('legend-steps'), m = state.areaModel, level = state.level;
+  if (level) {
+    // An open province is read by district, an open district by subdistrict: the ramp is the level's own. An area
+    // without a listing is a zero only when every listing of the area above has a place; otherwise it is not known.
+    const word = levelWord(level.level, level.province, LANG), zero = level.areas.filter(a => !level.n(a.code)).length;
+    $('legend-title').textContent = LANG === 'en' ? `${word[0].toUpperCase()}${word.slice(1)} · listings in area totals` : `${word} · รายการในยอดพื้นที่`;
+    steps.innerHTML = level.ramp?.levels.length
+      ? `${rampLegendHTML(level.ramp, {zero: zero > 0 && !level.lost, zeroTitle: LANG === 'en' ? `No listing: ${num(zero)}` : `ไม่พบรายการ ${num(zero)} ${word}`})}${zero && level.lost ? `<span class="legend-step ramp-nodata" title="${LANG === 'en' ? `Not known yet: ${num(level.lost)} listings have no ${word}` : `ยังไม่รู้: อีก ${num(level.lost)} รายการยังระบุ${word}ไม่ได้`}"><i class="legend-nodata" aria-hidden="true"></i>${LANG === 'en' ? 'Not known' : 'ยังไม่รู้'}</span>` : ''}`
+      : `<span class="hint">${LANG === 'en' ? `No listing placed in a ${word} yet` : `ยังไม่มีรายการที่ระบุ${word}ได้`}</span>`;
+    spaceTicks(steps);
+    $('legend-areas').title = LANG === 'en' ? `Listings per ${word} (area totals) · darker = more · hatch = not known yet` : `รายการต่อ${word} (ยอดพื้นที่) · สีเข้ม = มาก · ลายทแยง = ยังไม่รู้`;
+  } else {
+    $('legend-title').textContent = `จังหวัด · ${u.label}`;
+    // All 41 LDS samples with value ticks (the family's standing rule), plus the no-data swatch: a province without a
+    // listing an area total adds is not covered yet, never zero.
+    steps.innerHTML = m?.ramp?.levels.length
+      ? `${rampLegendHTML(m.ramp, {zero: m.zeroCount > 0, zeroTitle: `ยอดพื้นที่ 0 · มีรายการที่ไม่รวมในยอด ${num(m.zeroCount)} จังหวัด`})}${m.noDataCount ? `<span class="legend-step ramp-nodata" title="ยังไม่มี${esc(u.subject)}ในทะเบียน ${num(m.noDataCount)} จังหวัด"><i class="legend-nodata" aria-hidden="true"></i>ยังไม่มี</span>` : ''}`
+      : `<span class="hint">${state.scopeRows.length ? 'รายการตามตัวกรองนี้ไม่รวมในยอดพื้นที่' : `ไม่มี${esc(u.subject)}ในตัวกรองนี้`}</span>`;
+    spaceTicks(steps);
+    $('legend-areas').title = `${u.label}ต่อจังหวัด (ยอดพื้นที่) · สีเข้ม = มาก · ลายทแยง = ยังไม่มีในทะเบียน`;
+  }
+  renderShapeKey();
   $('legend-pin-label').innerHTML = pinKeyHTML();
   const terrainItem = $('legend-terrain');
   if (terrainItem) terrainItem.hidden = !state.terrainActive;
@@ -725,6 +1030,7 @@ function syncBottomPanel() {
   document.documentElement.style.setProperty('--bottom-panel-height', `${tray.getBoundingClientRect().height}px`);
   state.pins?.layout();
   state.labels?.layout();
+  state.subLayers?.layout();
 }
 
 /* ---------- table ---------- */
@@ -740,6 +1046,13 @@ function statusCell(r) {
   return `${esc(word)}${rest.length ? `<small>${esc(rest.join(' · '))}</small>` : ''}`;
 }
 
+/** The size of a listing in the table: the size with its source in small type, or a dash that says it is not known. */
+function sizeCell(r) {
+  const w = sizeWords(r, LANG);
+  if (!w.source) return `<span class="hint" title="${LANG === 'en' ? 'Size not known' : 'ยังไม่รู้ขนาด'}">—</span>`;
+  return `<span class="nowrap size-figure">${esc(w.text)}</span><small>${w.source === 'official' ? (LANG === 'en' ? 'per source' : 'ตามแหล่ง') : LANG === 'en' ? 'map outline' : 'ขอบเขตบนแผนที่'}</small>`;
+}
+
 function renderTable() {
   if ($('results').hidden && renderTable.done) { renderTable.stale = true; return; }
   renderTable.done = true; renderTable.stale = false;
@@ -750,10 +1063,11 @@ function renderTable() {
   $('result-rows').innerHTML = rs.map(r => `<tr>
       <td><button type="button" class="row-name brand-row" data-id="${esc(r.id)}">${cueMarkup(r.series, {className: 'row-cue'})}<span>${esc(r.name || 'ไม่มีชื่อ')}</span></button><small>${esc(state.data.groups[r.group]?.th || '')}</small></td>
       <td>${areaCell(r)}</td>
+      <td>${sizeCell(r)}</td>
       <td>${statusCell(r)}</td>
       <td>${r.access ? esc(r.access.th) : '<span class="hint">—</span>'}</td>
       <td>${hasPoint(r) ? esc(pointWord(r)) : '<span class="hint">—</span>'}</td></tr>`).join('') ||
-    `<tr><td colspan="5">ไม่พบ${esc(u.subject)}ตามตัวกรอง</td></tr>`;
+    `<tr><td colspan="6">ไม่พบ${esc(u.subject)}ตามตัวกรอง</td></tr>`;
   $('page-label').textContent = list.length ? `${num(start + 1)}–${num(Math.min(start + pageSize, list.length))} / ${num(list.length)}` : `0 ${u.one}`;
   $('prev-page').disabled = state.page === 0;
   $('next-page').disabled = start + pageSize >= list.length;
@@ -804,18 +1118,27 @@ function fitRecords(records, {maxZoom = 12, instant = false} = {}) {
 }
 const fitRecord = (record, opts) => fitRecords([record], opts);
 
+/** Frame an open district or subdistrict by its own outline, in plan. */
+function fitSubarea(area, {instant = false} = {}) {
+  const box = areaBounds(area);
+  if (!box) return;
+  fitPitched(state.map, boundsOf([box]), {preset: 'plan', padding: cameraPadding(), maxZoom: 15.5, minZoom: 6, animate: animate() && !instant, points: areaPoints(area), shift: mobilePortrait() ? -0.08 : null});
+}
+
 function fitCountry({instant = false} = {}) {
   fitPitched(state.map, boundsOf([countryBox()]), {preset: 'plan', padding: cameraPadding(), maxZoom: 7, minZoom: 4, animate: animate() && !instant});
 }
 
 function fitMap({instant = false} = {}) {
   if (!state.loaded) return;
-  // A park with a reference point: the park camera (two-point, zoomed to fit) — before the province it was opened from.
+  // A park with grounds or a point: the park camera (from above, zoomed to fit) — before the province it was opened from.
   if (frameFocus({instant})) return;
   if (state.panel.mode === 'park') {
     const record = areaById(rowById(state.panel.id)?.province);
     if (record) { fitRecord(record, {instant}); return; }
   }
+  const open = openArea();
+  if (open) { fitSubarea(open, {instant}); return; }
   const area = state.selectedArea ? areaById(state.selectedArea) : null;
   if (area) { fitRecord(area, {instant}); return; }
   const focus = state.focusIds.map(areaById).filter(Boolean);
@@ -834,7 +1157,8 @@ function areaLabelItems() {
   if (!m) return [];
   const u = unit(), zoom = state.map?.getZoom?.() ?? 6;
   const focus = new Set(state.selectedArea ? [state.selectedArea] : state.focusIds);
-  const pool = labelPool(m.areas, {selected: state.selectedArea});
+  // A province read by district gives its place on the map to its districts: two numbers never stand on one place.
+  const pool = labelPool(m.areas, {selected: state.selectedArea}).filter(a => !(state.level && a.id === state.selectedArea));
   const byRank = (a, b) => b.value - a.value || a.name.localeCompare(b.name, 'th');
   // Close in (a province fills the screen): the provinces on screen keep their label first, so the neighbouring
   // จังหวัด is one click away (refreshed on moveend).
@@ -889,7 +1213,15 @@ function refreshLabelView() {
 }
 function scheduleLabelView() {
   clearTimeout(scheduleLabelView.timer);
-  scheduleLabelView.timer = setTimeout(() => { if (state.loaded) { syncMapFocus(); refreshLabelView(); renderLegend(); } }, 60);
+  scheduleLabelView.timer = setTimeout(() => { if (state.loaded) { syncMapFocus(); refreshLabelView(); readGroundsInView(); syncLevelFill(); renderLegend(); } }, 60);
+}
+/**
+ * Where the parks' own shapes show (SHAPE_MIN_ZOOM) the districts and subdistricts keep their outlines and their chips
+ * and give up their fill — a hard switch, never a faded colour — so a ground is read on the basemap, not on a count.
+ */
+const levelFilled = () => !state.map || state.map.getZoom() < SHAPE_MIN_ZOOM;
+function syncLevelFill() {
+  if (state.level && levelFilled() !== syncLevelFill.filled) updateSpatialLayers();
 }
 
 /**
@@ -915,7 +1247,9 @@ function syncMapFocus() {
  */
 function massingRegions() {
   const target = twoPoint() ? focusTarget() : null;
-  return target ? [squareAround(target.anchor[0], target.anchor[1], PARK_REACH_M)] : [];
+  // Round a park's grounds the buildings are shaped a little beyond its edge, within what the focus tier can carry.
+  const reach = target?.width ? Math.min(700, Math.max(PARK_REACH_M, target.width / 2 + 120)) : PARK_REACH_M;
+  return target ? [squareAround(target.anchor[0], target.anchor[1], reach)] : [];
 }
 
 function updateSpatialLayers() {
@@ -924,7 +1258,12 @@ function updateSpatialLayers() {
   state.terrain?.setEnabled(state.view3d && state.budget.terrain);
   const focusIds = mapFocusIds();
   syncMapFocus.key = focusIds.join(',');
-  state.areaLayers?.update({model: state.areaModel, selectedId: state.selectedArea, focusIds, outlineFocus: true, visible: state.showAreas});
+  const level = state.showAreas ? state.level : null, sub = state.area.sub;
+  // The open province is not filled where its districts are: they carry the counts there.
+  state.areaLayers?.update({model: state.areaModel, selectedId: state.selectedArea, focusIds, outlineFocus: true, visible: state.showAreas, hollow: level ? [state.selectedArea] : []});
+  syncLevelFill.filled = levelFilled();
+  state.subLayers?.update(level ? {areas: level.areas, countOf: level.n, colorOf: level.colorOf, unplaced: level.lost, selected: sub,
+    fill: syncLevelFill.filled ? (sub ? c => c === sub : true) : false, unit: LANG === 'en' ? 'listings' : 'รายการ', frame: level.level === 'S'} : {areas: []});
   state.labels?.update(state.showAreas ? areaLabelItems() : [], {visible: state.showAreas});
   renderLegend();
   const target = twoPoint() ? focusTarget() : null;
@@ -941,9 +1280,28 @@ function onMapClick(e) {
   const point = e.point;
   const r = state.pins?.hitTest(point);
   if (r) { selectPark(r.id, {fly: false, showPopup: true, fromPin: true}); return; }
+  const shape = state.groundLayers?.hitTest(point);
+  if (shape?.kind === 'park' && rowById(shape.id)) { if (shape.id !== state.selectedId) selectPark(shape.id, {fly: false, fromPin: true}); return; }
+  if (shape?.kind === 'map') { openMapPark(shape, e.lngLat); return; }
   if (!state.showAreas) return;
+  // An area of the open level is opened by the shared layer's own handler (installSubareaLayers onPick).
+  if (state.subLayers?.hitTest(point)) return;
   const id = state.areaLayers?.hitTest(point) || '';
-  if (id && id !== state.selectedArea) selectArea(id, {fromMap: true});
+  if (id && id !== state.selectedArea) { selectArea(id, {fromMap: true}); return; }
+  // Inside the open province, outside the open district: the district under the press opens.
+  const under = id && state.area.district ? state.subareas?.at(e.lngLat.toArray(), id) : null;
+  if (under && under.district !== state.area.district) selectSubarea(under.district, {fromMap: true});
+}
+
+/** The card of a park on the map that the register does not list, where the reader pressed it. */
+function openMapPark({osm, province}, lngLat) {
+  const x = state.grounds?.get(province)?.byOsm.get(osm);
+  if (!x) return;
+  state.popup?.remove();
+  const wrap = document.createElement('div');
+  wrap.innerHTML = mapParkCard(x, state.data.meta, LANG);
+  state.popup = new maplibregl.Popup({maxWidth: '300px', offset: 8, closeButton: true}).setLngLat(lngLat).setDOMContent(wrap.firstElementChild).addTo(state.map);
+  announce(x.name || x.nameEn || (LANG === 'en' ? 'A park on the map that the register does not list' : 'สวนบนแผนที่ที่ยังไม่อยู่ในทะเบียน'));
 }
 
 /** Pointer feedback (one query per frame): pointer over anything clickable, outline on another province. */
@@ -958,12 +1316,15 @@ function onMapMove(e) {
     // A park under a fine pointer opens its card (icon chips); leaving it closes the card.
     state.parkLabels?.hover(pinRow);
     let area = '';
-    if (!pinRow && state.showAreas && map.getZoom() >= AREA_MIN_ZOOM) {
+    const shape = pinRow ? null : state.groundLayers?.hitTest(p) || null;
+    if (!pinRow && !shape && state.showAreas && map.getZoom() >= AREA_MIN_ZOOM) {
       area = state.areaLayers?.hitTest(p) || '';
       if (area === state.selectedArea) area = '';
     }
     state.areaLayers?.hover(area);
-    map.getCanvas().style.cursor = pinRow || area ? 'pointer' : '';
+    // Over an area of the open level the shared layer sets the pointer itself.
+    if (pinRow || shape || area) map.getCanvas().style.cursor = 'pointer';
+    else if (!state.subLayers?.hitTest(p)) map.getCanvas().style.cursor = '';
   });
 }
 
@@ -976,6 +1337,11 @@ function installSpatialLayers() {
   guardElevationFreeze(map, maplibregl.getVersion?.());
   const palette = basemapPalette(theme());
   state.areaLayers = installAreaLayers(map, {areas: state.provincesGeo});
+  // Districts and subdistricts of the open province: over the province frames, under the roads and the names (js/shell/subareas.js).
+  state.subLayers = installSubareaLayers(map, {beforeId: firstLineLayerId(map), container: $('map'), lang: LANG,
+    onPick: code => selectSubarea(code, {fromMap: true}), accept: e => !state.pins?.hitTest(e.point) && !state.groundLayers?.hitTest(e.point)});
+  // The parks' own shapes: the fill under the basemap's water (a lake in a park stays a lake), the lines under the roads.
+  state.groundLayers = installGroundsLayers(map, {fillBeforeId: 'water', lineBeforeId: firstLineLayerId(map)});
   state.massing = installMassing(map, {
     beforeId: MASSING_BEFORE,
     colors: {quiet: palette.massingQuiet, focus: palette.massingFocus, ground: palette.ground, venue: cssVar('--map-active-layer') || undefined},
@@ -986,6 +1352,7 @@ function installSpatialLayers() {
   });
   state.pins = installBranchPins(map, $('map'), {
     reservedBottom: bottomSpace,
+    shapeZoom: pinGivesWay,
     onSelect: r => selectPark(r.id, {fly: false, showPopup: true, fromPin: true}),
     onHover: (r, el) => state.parkLabels?.hover(r, el),
     // Icon + number; the sentence stays in the title.
@@ -1008,6 +1375,8 @@ function installSpatialLayers() {
     isPhone: mobilePortrait,
     finePointer: () => matchMedia('(hover: hover) and (pointer: fine)').matches,
     groupName: r => state.data.groups[r.group]?.short || state.data.groups[r.group]?.th || '',
+    // A park's name never covers the chip of a district or a subdistrict (the shared module places those first).
+    avoid: () => state.subLayers?.boxes?.() || [],
   });
   updatePins();
   updateSpatialLayers();
@@ -1136,7 +1505,7 @@ function initMap() {
     state.legendObserver ||= trackLegend();
     document.fonts?.ready?.then(() => spaceTicks($('map-legend')));
     state.freeBoxObserver ||= watchFreeBox();
-    state.labels = installAreaLabels(state.map, $('map'), {className: 'neighborhood-label', hostId: 'area-labels', hostLabel: 'จังหวัดบนแผนที่', minZoom: 0, verb: 'กดเพื่อดูจังหวัด', onSelect: id => selectArea(id, {fromMap: true}), reservedBottom: labelBottomSpace, maxLabels: 40});
+    state.labels = installAreaLabels(state.map, $('map'), {className: 'neighborhood-label', hostId: 'area-labels', hostLabel: 'จังหวัดบนแผนที่', minZoom: 0, verb: 'กดเพื่อดูจังหวัด', onSelect: id => selectArea(id, {fromMap: true}), reservedBottom: labelBottomSpace, maxLabels: 40, avoid: '.subarea-chip:not([hidden])'});
     state.map.on('zoomend', () => { if (state.loaded) renderLegend(); });
     // Coalesced: a camera fit jumps the map many times in one task; the labels follow the last position.
     state.map.on('moveend', scheduleLabelView);
@@ -1272,7 +1641,7 @@ function toggle3d() {
   renderLegend();
   updateSpatialLayers();
   if (state.map) {
-    // A park being looked at is framed again (two-point in 3D, the same box flat in 2D); a province stays in plan until
+    // A park being looked at is framed again (from above in 3D, the same box flat in 2D); a province stays in plan until
     // the reader zooms to building level.
     if (!frameFocus() && (!state.view3d || state.map.getZoom() >= 13)) applyPreset(state.map, cameraPreset(), {animate: animate()});
     state.lastPreset = cameraPreset();
@@ -1339,7 +1708,7 @@ function closeMobilePanel() {
   if (mobilePortrait()) {
     $('mobile-panel').focus({preventScroll: true});
     if (state.panel.mode === 'overview') renderPanel();
-    else if (wasOpen && state.loaded && state.panel.mode === 'area') { const a = areaById(state.panel.id); if (a) fitRecord(a); }
+    else if (wasOpen && state.loaded && state.panel.mode === 'area') fitMap();
     // The park fills the larger map again.
     else if (wasOpen && state.loaded && twoPoint()) frameFocus();
     updateSpatialLayers();
@@ -1385,16 +1754,21 @@ function setOptions(id, items) {
  */
 function refreshOptionCounts() {
   const rows = filterRows(state.data.rows, {cohort: cohort()});
-  const groups = new Map(), provinces = new Map(), reasons = new Map();
+  const groups = new Map(), provinces = new Map(), reasons = new Map(), sizes = new Map(), mapped = new Map();
   for (const r of rows) {
     groups.set(r.groupId, (groups.get(r.groupId) || 0) + 1);
     provinces.set(r.province, (provinces.get(r.province) || 0) + 1);
     if (r.review) reasons.set(r.review.id, (reasons.get(r.review.id) || 0) + 1);
+    sizes.set(r.sizeClass, (sizes.get(r.sizeClass) || 0) + 1);
+    for (const x of r.grounds?.usable ? r.grounds.inside : []) mapped.set(x.id, (mapped.get(x.id) || 0) + 1);
   }
   const withCount = (label, n) => (n ? `${label} (${num(n)})` : label);
   const collator = new Intl.Collator('th');
   setOptions('group', state.data.groups.map(g => [g.id, withCount(g.th, groups.get(g.id))]));
   setOptions('reason', state.data.reasons.map(x => [x.id, withCount(x.th, reasons.get(x.id))]));
+  // Size classes of the page and the listings whose size is not known; the things a reader can ask the map for.
+  setOptions('size', [...state.data.sizeClasses.map(c => [c.id, withCount(sizeLabel(c), sizes.get(c.id))]), [UNKNOWN, withCount(LANG === 'en' ? 'Size not known' : 'ยังไม่รู้ขนาด', sizes.get(UNKNOWN))]]);
+  setOptions('has', state.data.thingFilters.map(x => [x.id, withCount(hasLabel(x), mapped.get(x.id))]));
   setOptions('province', [...provinceList()].sort((a, b) => collator.compare(a.th, b.th)).map(p => [p.code, withCount(p.th, provinces.get(p.code))]));
   $('category-items').innerHTML = state.data.groups.map(g => `<span>${cueMarkup(g.series)}${esc(g.th)}</span>`).join('');
   // The closed key shows the shapes themselves (symbols before words).
@@ -1417,6 +1791,11 @@ function restoreFromURL() {
   if (areas === 'all' || areas === 'top') state.focusAreaIds = [];
   else state.focusAreaIds = [...new Set(areas.split(','))].filter(id => areaById(id)).slice(0, 3);
   state.view3d = p.get('view3d') !== '0';
+  // A district or subdistrict of the address (at=BKK/D/1047, at=BKK/S/104702): its province comes from its code.
+  const code = p.get('sub') || p.get('district') || '', place = /^\d{4}(\d{2})?$/.test(code) ? provinceOfCode(code) : '';
+  if (place && areaById(place)) { $('province').value = place; state.area = {district: districtOfCode(code), sub: code.length === 6 ? code : ''}; settleArea(); }
+  else state.area = noArea();
+  state.showMapParks = p.get('mapparks') !== '0';
   if ($('province').value) { state.focusAreaIds = []; state.panel = {mode: 'area', id: $('province').value}; }
   const park = p.get('park') && rowById(p.get('park'));
   if (park) {
@@ -1429,7 +1808,7 @@ function restoreFromURL() {
 /** Browser back / forward (citymeter-shell): show the level the restored address names. */
 function restoreFromHistory() {
   for (const f of FIELDS) $(f).value = f === 'cohort' ? DEFAULT_COHORT : '';
-  Object.assign(state, {view: 'areas', focusAreaIds: [], autoFocus: false, panel: overviewPanel(), history: [], t: ''});
+  Object.assign(state, {view: 'areas', focusAreaIds: [], autoFocus: false, panel: overviewPanel(), history: [], t: '', area: noArea()});
   restoreFromURL();
   $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
   update({fit: true});
@@ -1446,6 +1825,7 @@ function wireEvents() {
       if (f === 'reason' && $('reason').value && cohort() === 'counted') $('cohort').value = DEFAULT_COHORT;
       if (f === 'cohort' && cohort() === 'counted') $('reason').value = '';
       if (f === 'cohort' || f === 'reason') refreshOptionCounts();
+      if (f === 'province') state.area = noArea();        // another province closes the open district
       state.panel = $('province').value ? {mode: 'area', id: $('province').value} : overviewPanel();
       update({fit: true});
     }, f === 'search' ? 450 : 0);
@@ -1469,7 +1849,9 @@ function wireEvents() {
 
   $('fit-map').onclick = () => { if (state.map) fitMap(); };
   // ทั้งประเทศ = the whole country with every province filled: no province, no focus (the default view).
+  $('toggle-map-parks').onclick = toggleMapParks;
   $('country-map').onclick = () => {
+    state.area = noArea();
     $('province').value = '';
     state.autoFocus = false; state.focusAreaIds = [];
     state.panel = overviewPanel(); state.history = [];
@@ -1505,6 +1887,9 @@ const PARTIAL = {
   'data/provinces.geojson': ['กรอบจังหวัด', 'แผนที่ไม่แสดงขอบและสีของจังหวัด ตัวเลขในแผงและตารางยังครบ', 'Province outlines', 'The map shows no province outlines or colours; the figures in the panel and the table are complete'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
   'trend': ['เด็กอายุ 0–14 ปีของพื้นที่', 'ไม่แสดงจำนวนเด็กอายุ 0–14 ปีรายเดือน ตัวเลขสวนในแผงยังครบ', 'Children aged 0–14 in the area', 'The monthly count of children aged 0–14 is not shown; the park figures in the panel are complete'],
+  'grounds': ['ขอบเขตสวนบนแผนที่', 'บางจังหวัดยังไม่แสดงรูปขอบเขตสวนและสวนบนแผนที่ที่ยังไม่อยู่ในทะเบียน หมุด ขนาด และตัวเลขในแผงยังครบ', 'Park outlines on the map', 'Some provinces show no park outline and no park on the map beyond the register; the pins, the sizes and the figures in the panel are complete'],
+  'subareas': ['ขอบเขตเขต/อำเภอ แขวง/ตำบล', 'จังหวัดนี้แสดงได้ถึงระดับจังหวัด ยังเจาะลงเขต/อำเภอและแขวง/ตำบลไม่ได้ ตัวเลขของจังหวัดยังครบ', 'District and subdistrict outlines', 'This province is read at province level only: its districts and subdistricts cannot be opened; the figures of the province are complete'],
+  'people': ['จำนวนคนในทะเบียนราษฎรของพื้นที่', 'ไม่แสดงพื้นที่สวนต่อคน ขนาดสวนและตัวเลขอื่นในแผงยังครบ', 'Registered residents of the area', 'Park ground per person is not shown; the sizes and the other figures in the panel are complete'],
 };
 function partial(key) {
   const words = PARTIAL[key];
@@ -1530,13 +1915,20 @@ async function init() {
     registerDataNames({index: state.index, data: state.data});
     if (state.data.dropped) console.warn('Rows outside the area index', state.data.dropped);
     state.rowById = new Map(state.data.rows.map(r => [r.id, r]));
+    // The outlines of districts and subdistricts (the family's, one province at a time) and of parks (this page's own).
+    state.subareas = createSubareaStore({fetchJSON, onLoad: onOutlines, onError: onOutlinesFailed});
+    state.grounds = createGroundsStore({fetchJSON, release: RELEASE, kinds: state.data.meta.mapParks?.kinds || [], things: state.data.things,
+      onLoad: onGrounds, onError: (code, e) => { partial('grounds'); console.warn('Park outlines unavailable', code, e); }});
 
     $('cohort').value = DEFAULT_COHORT;
     restoreFromURL();
+    // A deep link to a district or a subdistrict waits a moment for the outlines of its province, so the page opens on it.
+    if (areaCode()) { await Promise.race([state.subareas.ensure(provinceOfCode(areaCode())), new Promise(resolve => setTimeout(resolve, AREA_WAIT_MS))]); settleArea(); }
     $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    state.started = true;
     update();
     if (state.panel.mode !== 'overview') openMobilePanel();
     window.dispatchEvent(new CustomEvent('citymeter:ready'));
@@ -1548,6 +1940,6 @@ async function init() {
 }
 
 // Developer hook for live tuning in a browser console (not an API; may change without notice).
-window.__citymeter = {state, get map() { return state.map; }, update, fitMap, updateSpatialLayers, applyPreset: (name, opts) => state.map && applyPreset(state.map, name, opts), fitPitched: (b, opts) => state.map && fitPitched(state.map, b, opts), cameraPadding, visibleBox, focusTarget: () => focusTarget(), focusShape: () => focusShape(), frameFocus, selectPark, selectArea, setCohort, buildMapStyle};
+window.__citymeter = {state, get map() { return state.map; }, update, fitMap, updateSpatialLayers, applyPreset: (name, opts) => state.map && applyPreset(state.map, name, opts), fitPitched: (b, opts) => state.map && fitPitched(state.map, b, opts), cameraPadding, visibleBox, focusTarget: () => focusTarget(), focusShape: () => focusShape(), frameFocus, selectPark, selectArea, selectSubarea, toggleMapParks, setCohort, buildMapStyle};
 
 init();

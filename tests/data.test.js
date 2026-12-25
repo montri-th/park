@@ -62,8 +62,12 @@ test('the file keeps every row of the export; the count rule is the master’s o
   assert.equal(meta.datasetKey, config.datasetKey);
   // The builder's own checks, kept with the data.
   assert.equal(report.checks.countRuleByColumnsEqualsCountView, true, 'the column rule and the master’s count view name the same ids');
-  assert.equal(report.checks.decisionTableSplitsTheSame, true, 'the master’s decision table holds exactly the other records');
-  assert.deepEqual(report.checks.reasonsDifferFromDecisionTable, []);
+  // The master's decision table lags its main tab by the rows the config names and by nothing else (the builder stops
+  // on any other gap): one record it does not hold yet, two whose reason the main tab has since changed.
+  assert.equal(report.checks.decisionTableSplitsTheSame, config.counted.decisions.absent.length === 0);
+  assert.deepEqual(report.checks.notInDecisionTable, config.counted.decisions.absent);
+  assert.deepEqual(report.checks.reasonsDifferFromDecisionTable, config.counted.decisions.reasonsBehindTheMainTab);
+  for (const id of [...config.counted.decisions.absent, ...config.counted.decisions.reasonsBehindTheMainTab]) assert.equal(data.rows.find(r => r.id === id)?.cohort, 'review', `${id} waits for a check, as the main tab says`);
   assert.equal(report.checks.linksDropped, 0);
   assert.equal(report.checks.rowsNotPublished, 0, 'no row of the main tab is left out of the file');
   assert.equal(report.counts.withoutProvince, 0);
@@ -80,16 +84,19 @@ test('districts: the label the source declares, with the family’s English name
   assert.deepEqual(raw.districts.filter((d, i) => !raw.districtsEn[i]), ['เวียงเก่า'], 'the family’s area index does not hold this district');
   assert.ok(raw.districtsEn.every(d => !/[\u0E00-\u0E7F]/.test(d)));
   assert.equal(data.rows.find(r => r.province === 'BKK' && r.district === 'จตุจักร').districtEn, 'Chatuchak');
-  assert.equal(raw.meta.districtNames.withEnglish, 739);
+  assert.equal(raw.meta.districtNames.withEnglish, raw.districts.length - 1);
+  assert.equal(raw.meta.districtNames.labels, raw.districts.length);
 });
 
 test('every row: a known group, a province of the frames, words for each code, and nothing the rights gate keeps out', () => {
   const {raw, data} = load();
   const groupIds = new Set(data.groups.map(g => g.id));
   const published = new Set(['id', 'name', 'nameEn', 'index', 'group', 'groupId', 'series', 'cohort', 'review', 'reasons', 'role', 'total', 'related', 'parentName', 'access', 'operating',
-    'province', 'area', 'district', 'districtEn', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'pointReadOn', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack']);
+    'province', 'area', 'district', 'districtEn', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'pointReadOn', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack',
+    // release 0.2.0: the size the register holds with a confirmed unit, the programme, the matched outline, the size the page uses and its class
+    'officialSqm', 'sizeBasis', 'programme', 'programmeStatus', 'grounds', 'sqm', 'sizeClass']);
   for (const r of data.rows) {
-    assert.match(r.id, /^PRK-[A-Z]+-[0-9a-z]+$/, `${r.id}: the master's record id`);
+    assert.match(r.id, /^PRK-[A-Z0-9]+-[0-9a-z]+$/, `${r.id}: the master's record id`);
     assert.ok(r.name, `${r.id} has a name`);
     assert.ok(groupIds.has(r.groupId), `${r.id} group ${r.groupId}`);
     assert.ok(provinceByCode(r.province), `${r.id} province ${r.province}`);
@@ -109,6 +116,7 @@ test('every row: a known group, a province of the frames, words for each code, a
       assert.equal(safeURL(u), new URL(u).href, `${r.id}: an https link`);
       assert.doesNotMatch(u, /(?:docs|drive|sheets)\.google\.com|googleusercontent\.com/, `${r.id}: never a working-file link`);
       assert.doesNotMatch(u, /\s/, `${r.id}: a link without a space`);
+      assert.doesNotMatch(u, /\|(?:%20)*https?:|%20\|%20/, `${r.id}: one link, never two written on one line`);
     }
     if (r.opened) assert.match(r.opened, /^\d{4}(-\d{2}-\d{2})?$/, `${r.id} opened ${r.opened}`);
   }
@@ -119,8 +127,8 @@ test('every row: a known group, a province of the frames, words for each code, a
     assert.equal(r.role.id, 'main', `${r.id}: a main-park candidate`);
   }
   // The file itself: no column the builder's declaration does not publish, and the master's working columns named as left out.
-  assert.deepEqual(Object.keys(raw.cols).sort(), ['access', 'agency', 'checked', 'cohort', 'district', 'group', 'key', 'lat', 'lon', 'name', 'nameEn', 'opened', 'operating', 'parentName', 'province', 'pt', 'ptRead', 'ptRef',
-    'reasons', 'related', 'review', 'role', 'src']);
+  assert.deepEqual(Object.keys(raw.cols).sort(), ['access', 'agency', 'checked', 'cohort', 'district', 'group', 'key', 'lat', 'lon', 'name', 'nameEn', 'opened', 'operating', 'parentName', 'prog', 'progStatus', 'province', 'pt', 'ptRead', 'ptRef',
+    'reasons', 'related', 'review', 'role', 'size', 'sizeBasis', 'src']);
   for (const col of ['raw_area_text', 'raw_area_unit', 'evidence_note', 'review_flags', 'point_written_by', 'point_method_note', 'agency_role_source', 'release_status']) assert.ok(raw.meta.excludedFields.includes(col), `${col} is named as left out`);
   assert.ok(!JSON.stringify(raw.cols).includes('unverified'), 'no raw area value or unit is published');
 });
@@ -169,29 +177,36 @@ test('status words: passes · waiting with its reason · not added with what the
   assert.equal(statusOf(possible).id, 'wait', 'a possible part still waits for a check');
   assert.equal(STATUS.outOfTotals, 'ไม่รวมในยอดพื้นที่');
   // No status word calls a listing open, verified, official or current.
-  for (const w of [...Object.values(STATUS), ...Object.values(COHORTS), ...Object.values(POINT_WORDS), ...data.operating.map(x => x.th), ...data.access.map(x => x.th)]) {
+  // (“จุดตามแผนที่ทางการ” names the map a point comes from — the register's own status for it — never the listing.)
+  const {official, ...otherPoints} = POINT_WORDS;
+  assert.equal(official, 'จุดตามแผนที่ทางการ');
+  assert.deepEqual(config.point.official.when.geometry_status, ['official_map_point'], 'the word is the register’s own');
+  for (const w of [...Object.values(STATUS), ...Object.values(COHORTS), ...Object.values(otherPoints), ...data.operating.map(x => x.th), ...data.access.map(x => x.th)]) {
     assert.doesNotMatch(w, /ยืนยันแล้ว|ทางการ|เปิดอยู่|เปิดบริการอยู่|ปัจจุบันเปิด/, w);
   }
   for (const x of [...data.operating, ...data.access, ...data.roles, ...data.reasons]) assert.doesNotMatch(x.en, /\b(verified|official|currently open|open now)\b/i, x.en);
 });
 
-test('points: two kinds, never mixed — the master’s selected reference points and source coordinates not verified; each inside its own province', () => {
+test('points: three kinds, never mixed — the master’s selected points (a reference point in the park’s own map area, a point of an official map) and source coordinates not verified; each inside its own province', () => {
   const {raw, data, report} = load({frames: true});
   const {index} = load();
-  const placed = data.rows.filter(hasPoint), ref = placed.filter(verifiedPoint), src = placed.filter(r => !verifiedPoint(r));
+  const placed = data.rows.filter(hasPoint), ref = placed.filter(r => r.point === 'reference'), official = placed.filter(r => r.point === 'official'), src = placed.filter(r => !verifiedPoint(r));
   const p = raw.meta.points;
-  assert.deepEqual([placed.length, ref.length, src.length], [p.placed, p.reference.n, p.source.n]);
-  assert.deepEqual([report.counts.placed.all, report.counts.placed.reference.n, report.counts.placed.source.n, report.counts.placed.none], [p.placed, p.reference.n, p.source.n, p.none]);
+  assert.deepEqual([placed.length, ref.length, official.length, src.length], [p.placed, p.reference.n, p.official.n, p.source.n]);
+  assert.equal(placed.filter(verifiedPoint).length, ref.length + official.length, 'a selected point is one of the two kinds the master selects');
+  assert.deepEqual([report.counts.placed.all, report.counts.placed.reference.n, report.counts.placed.official.n, report.counts.placed.source.n, report.counts.placed.none], [p.placed, p.reference.n, p.official.n, p.source.n, p.none]);
   assert.equal(p.placed + p.none, raw.meta.records);
   assert.equal(ref.filter(r => r.cohort === 'counted').length, p.reference.counted);
+  assert.equal(official.filter(r => r.cohort === 'counted').length, p.official.counted);
   assert.equal(src.filter(r => r.cohort === 'counted').length, p.source.counted);
   assert.deepEqual(config.point.accepted, {geometry_status: ['osm_element_matched'], point_source_type: ['osm_named_park_area_reference']}, 'the selected statuses are named, never a pattern');
+  assert.deepEqual(config.point.official.when, {geometry_status: ['official_map_point'], point_source_type: ['bma_15_minute_map_point']}, 'the official map point is named, never a pattern');
   assert.deepEqual(config.point.unverified.when, {geometry_status: ['unselected;numeric_loose_TH_box_not_validated']}, 'the unverified status is named, never a pattern');
-  assert.deepEqual(raw.meta.pointKinds.map(k => [k.id, k.th, k.en]), [['reference', 'จุดอ้างอิง', 'Reference point'], ['source', 'ตำแหน่งยังไม่ยืนยัน', 'Position not verified']]);
+  assert.deepEqual(raw.meta.pointKinds.map(k => [k.id, k.th, k.en]), [['reference', 'จุดอ้างอิง', 'Reference point'], ['official', 'จุดตามแผนที่ทางการ', 'Official map point'], ['source', 'ตำแหน่งยังไม่ยืนยัน', 'Position not verified']]);
   const inRing = ([x, y], ring) => { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside; } return inside; };
   const near = new Map(report.checks.pointsWithin2kmOutsideTheirProvince.map(x => [x.id, x]));
   for (const r of placed) {
-    assert.ok(['reference', 'source'].includes(r.point), `${r.id}: a named kind, never an entrance`);
+    assert.ok(['reference', 'official', 'source'].includes(r.point), `${r.id}: a named kind, never an entrance`);
     const g = index.byId.get(r.province).feature.geometry;
     const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
     const within = polys.some(poly => inRing([r.longitude, r.latitude], poly[0]));
@@ -203,6 +218,12 @@ test('points: two kinds, never mixed — the master’s selected reference point
     assert.match(r.pointRef, /^https:\/\/www\.openstreetmap\.org\/(way|relation|node)\/\d+$/, `${r.id}: the point names its OpenStreetMap element`);
     assert.equal(pointWord(r), 'จุดอ้างอิง');
     assert.equal(frameBoxOf(r), PARK_BOX_M);
+  }
+  for (const r of official) {
+    assert.equal(new URL(r.pointRef).host, config.point.official.refHost, `${r.id}: the point names the official map it comes from`);
+    assert.equal(pointWord(r), 'จุดตามแผนที่ทางการ');
+    assert.equal(frameBoxOf(r), PARK_BOX_M);
+    assert.equal(r.province, 'BKK', `${r.id}: the official map is Bangkok's`);
   }
   for (const r of src) {
     assert.equal(r.pointRef, '', `${r.id}: a source coordinate names no OpenStreetMap element`);
@@ -216,7 +237,11 @@ test('points: two kinds, never mixed — the master’s selected reference point
   assert.deepEqual([p.reference.readDays[0].day, p.reference.readDays.at(-1).day], [p.reference.readFrom, p.reference.readOn]);
   for (const {day, rows} of p.reference.readDays) assert.equal(ref.filter(r => r.pointReadOn === day).length, rows, day);
   assert.equal(p.reference.readDays.reduce((s, x) => s + x.rows, 0), ref.length);
-  assert.ok(data.rows.every(r => Boolean(r.pointReadOn) === (r.point === 'reference')), 'only a reference point has a reading day');
+  assert.deepEqual([p.official.readDays[0].day, p.official.readDays.at(-1).day], [p.official.readFrom, p.official.readOn]);
+  for (const {day, rows} of p.official.readDays) assert.equal(official.filter(r => r.pointReadOn === day).length, rows, day);
+  // … and the days of both kinds together are the days a view of many listings names.
+  assert.equal(p.readDays.reduce((s, x) => s + x.rows, 0), ref.length + official.length);
+  assert.ok(data.rows.every(r => Boolean(r.pointReadOn) === verifiedPoint(r)), 'only a point the master selected has a reading day');
   assert.match(p.source.snapshot, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(p.reference.credit.url, 'https://www.openstreetmap.org/copyright');
 });
@@ -224,7 +249,7 @@ test('points: two kinds, never mixed — the master’s selected reference point
 test('points left out are named with the reason: outside the province, held by the master, not a decimal coordinate, half a pair, nothing collected', () => {
   const {raw, data, report} = load();
   const left = report.checks.pointsLeftOut, byId = new Map(data.rows.map(r => [r.id, r]));
-  const ids = [...left.outsideProvince.map(x => x.id), ...left.outsideThailand, ...left.heldByMaster, ...left.notDecimalDegrees, ...left.invalidPerMaster, ...left.incompletePair];
+  const ids = [...left.outsideProvince.map(x => x.id), ...left.outsideThailand, ...left.heldByMaster, ...left.notDecimalDegrees, ...left.invalidPerMaster, ...left.incompletePair, ...left.officialOutsideDistrict];
   assert.equal(new Set(ids).size, ids.length, 'a listing is left out for one reason');
   for (const id of ids) assert.equal(hasPoint(byId.get(id)), false, `${id}: no point in the file`);
   assert.equal(ids.length + left.notCollected, raw.meta.points.none, 'every listing without a point is accounted for');
@@ -267,6 +292,9 @@ test('search reads the name, the English name, the id, the group, the district, 
   const first = data.rows.find(r => r.nameEn);
   assert.ok(filterRows(data.rows, {search: first.nameEn.toLowerCase()}).some(r => r.id === first.id));
   assert.deepEqual(filterRows(data.rows, {search: first.id}).map(r => r.id), [first.id]);
+  // A centre's name finds the park that stands at it: an alias with its evidence in scripts/dataset.json, never shown as the park's name.
+  assert.deepEqual(filterRows(data.rows, {search: 'parc bangna'}).map(r => r.name), ['สวนหย่อมปาร์ค บางนา']);
+  assert.ok(data.rows.every(r => !/PARC/.test(r.name + r.nameEn)));
   const bkk = filterRows(data.rows, {province: 'BKK'});
   assert.ok(bkk.length > 0 && bkk.every(r => r.province === 'BKK'));
   assert.deepEqual(filterRows(data.rows, {search: 'bangkok'}).filter(r => r.province !== 'BKK' && !/bangkok/i.test(`${r.name} ${r.nameEn} ${r.agency}`)), []);
@@ -311,7 +339,7 @@ test('the builder declares what it reads: the published columns, the count rule,
   assert.ok(config.published.includes('park_record_id') && !config.published.includes('raw_area_text') && !config.published.includes('evidence_note'));
   assert.deepEqual(Object.values(config.areaTotals.roles), ['main', 'component', 'possible', 'duplicate', 'nonpark'], 'every count role of the master has its reading');
   assert.deepEqual(config.areaTotals.values.filter(v => v.total).map(v => v.id), ['main'], 'an area total adds main-park candidates only');
-  assert.deepEqual(Object.keys(config.point.none).sort(), ['unselected;incomplete_source_pair', 'unselected;invalid_source_coordinate', 'unselected;not_collected']);
+  assert.deepEqual(Object.keys(config.point.none).sort(), ['unselected;incomplete_source_pair', 'unselected;invalid_source_coordinate', 'unselected;not_collected', 'unselected;official_point_outside_stated_district']);
   assert.ok(config.limitations.length >= 6);
   assert.ok(config.limitations.some(x => /at the owner's request/.test(x)), 'showing every listing is said to be at the owner’s request');
 });

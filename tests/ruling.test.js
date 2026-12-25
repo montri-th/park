@@ -59,7 +59,7 @@ test('2 · every listing carries its status and the reason; the reader can filte
   assert.ok(list.includes('ผ่านเกณฑ์นับ') && list.includes('รอตรวจ · ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้') && list.includes('ไม่นับเพิ่ม · ส่วนประกอบของ'), 'a list states each row’s status');
   assert.match(html, /<label>สถานะ<select id="cohort">/);
   assert.match(html, /<label>เหตุผล<select id="reason"><option value="">ทุกเหตุผล<\/option><\/select><\/label>/);
-  assert.match(readText('js/app.js'), /const FIELDS = \['search', 'cohort', 'group', 'reason', 'province'\];/);
+  assert.match(readText('js/app.js'), /const FIELDS = \['search', 'cohort', 'group', 'reason', 'size', 'has', 'province'\];/);
   // Every status and reason has its English.
   const en = dataNames({index: load().index, data}).labels;
   for (const x of [...data.reasons, ...data.roles.filter(v => v.th), ...data.meta.pointKinds]) assert.equal(en[x.th], x.en, x.id);
@@ -74,18 +74,20 @@ test('2 · the headline gives the register’s two numbers side by side, and not
   const h2 = view.match(/<h2 class="aha-pair">([\s\S]*?)<\/h2>/)[1];
   assert.equal(text(h2).trim(), `${raw.meta.records.toLocaleString('en-US')} รายการในทะเบียนวิจัย ${raw.meta.counted} ผ่านเกณฑ์นับ`);
   assert.equal(text(headlinePair({listed: 5, counted: 1})).trim(), '5 รายการในทะเบียนวิจัย 1 ผ่านเกณฑ์นับ');
-  assert.ok(text(view).includes(`อีก ${raw.meta.review.toLocaleString('en-US')} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858 รายการ`), text(view).slice(0, 300));
+  assert.ok(text(view).includes(`อีก ${raw.meta.review.toLocaleString('en-US')} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ ${load().report.counts.reviewByReason.access.toLocaleString('en-US')} รายการ`), text(view).slice(0, 300));
   // Under a status or a reason the headline keeps both numbers of the register.
   for (const f of [{cohort: 'counted'}, {cohort: 'review'}, {reason: 'access'}]) {
     const scope = filterRows(data.rows, f);
     const narrowed = renderOverview({insight: summarizeAreaInsight(scope, index), summary: summarize(scope), overview: buildOverview(scope, index, {groups: data.groups, reasons: data.reasons}),
       focusMode: 'none', register: {listed: s.listed, counted: s.counted, review: s.review}, ctx: {...ctx, unit: unitWords(f.cohort || 'all'), reason: data.reasons.find(x => x.id === f.reason) || null}});
-    assert.ok(text(narrowed).includes('2,227 รายการในทะเบียนวิจัย 81 ผ่านเกณฑ์นับ'), JSON.stringify(f));
+    assert.ok(text(narrowed).includes(`${raw.meta.records.toLocaleString('en-US')} รายการในทะเบียนวิจัย ${raw.meta.counted} ผ่านเกณฑ์นับ`), JSON.stringify(f));
     assert.ok(text(narrowed).includes('กำลังดู'), JSON.stringify(f));
   }
   // The phone's first screen is the map and its dock: the dock's line carries the pair and how many do not pass yet.
   const dock = readText('js/app.js').match(/function renderMapAha[\s\S]*?\n}\n/)[0];
-  assert.match(dock, /\$\{num\(reg\.listed\)\} รายการในทะเบียนวิจัย<\/span> · <span class="nowrap">\$\{num\(reg\.counted\)\} ผ่านเกณฑ์นับ<\/span>\$\{rest\}/);
+  assert.match(dock, /\$\{num\(reg\.listed\)\} รายการในทะเบียนวิจัย<\/span> · <span class="nowrap">\$\{num\(reg\.counted\)\} ผ่านเกณฑ์นับ<\/span>\$\{rest\}\$\{known\}/);
+  // … and the known size of the reading: a lower bound, with the number of listings it adds.
+  assert.match(dock, /รวมอย่างน้อย \$\{esc\(sizeText\(size\.sqm\)\)\} จาก \$\{num\(size\.known\)\} รายการที่รู้ขนาด/);
   assert.match(dock, /\$\{num\(reg\.review\)\} ยังไม่ผ่าน<\/span>/);
   // The statuses add up: pass + waiting for a check + settled as not added = every listing.
   const by = {pass: 0, wait: 0, settled: 0};
@@ -175,7 +177,7 @@ test('4 · a point the register has not selected carries the “position not ver
   const v = new Map(fc.features.map(f => [f.properties.k, f.properties.v]));
   for (const r of placed) assert.equal(v.get(r.id), verifiedPoint(r) ? 1 : 0, r.id);
   assert.equal(fc.features.filter(f => f.properties.v === 0).length, raw.meta.points.source.n);
-  assert.equal(fc.features.filter(f => f.properties.v === 1).length, raw.meta.points.reference.n);
+  assert.equal(fc.features.filter(f => f.properties.v === 1).length, raw.meta.points.reference.n + raw.meta.points.official.n, 'filled: the two kinds of point the register selected');
   const pins = readText('js/pins.js'), css = readText('styles.css'), cues = readText('js/cues.js');
   // The map: the open (outline) variant of the same shape in the same series colour for v = 0 — the sibling's own mark.
   assert.match(pins, /'icon-image': \['case', \['==', \['get', 'v'\], 1\], \['concat', 'park-cue-', \['to-string', \['get', 's'\]\]\], \['concat', 'park-cue-', \['to-string', \['get', 's'\]\], '-hollow'\]\]/);
@@ -188,12 +190,13 @@ test('4 · a point the register has not selected carries the “position not ver
   assert.ok(!/unverified[^;{}]*#[0-9a-f]{3,6}/i.test(css), 'no colour of its own');
   // The label, in both languages, where the point is shown.
   assert.equal(POINT_WORDS.source, 'ตำแหน่งยังไม่ยืนยัน');
-  assert.equal(readJSON('scripts/dataset.json').point.kinds[1].en, 'Position not verified');
+  assert.equal(readJSON('scripts/dataset.json').point.kinds.find(k => k.id === 'source').en, 'Position not verified');
   assert.match(readText('js/app.js'), /cueMarkup\(series, \{className: 'is-open'\}\)\}<span>\$\{POINT_WORDS\.source\}<\/span>/, 'the map legend key names the open mark');
   assert.match(html, /โปร่ง = ตำแหน่งยังไม่ยืนยัน \(พิกัดตามแหล่ง\)/);
   assert.match(readText('js/lang-en.js'), /'ตำแหน่งยังไม่ยืนยัน': 'Position not verified'/);
-  // Street View is offered at a selected reference point only.
-  assert.match(readText('js/panel.js'), /point: verified \? \{lat: r\.latitude, lon: r\.longitude\} : null/);
+  // Street View is offered at a point the register selected only, and its button names the kind of that point.
+  assert.match(readText('js/panel.js'), /point: verified \? \{lat: r\.latitude, lon: r\.longitude, kind: r\.point\} : null/);
+  assert.match(readText('js/ask.js'), /p\.kind === 'official' \? 'Street View ใกล้จุดตามแผนที่ทางการ' : 'Street View ใกล้จุดอ้างอิง'/);
 });
 
 test('4 · a point outside its listing’s province, a point the register holds and a value that is not a coordinate are never drawn', () => {

@@ -62,6 +62,7 @@ test('no search, status, reason or group leaves a zero label', () => {
 
 test('the page draws its labels from that pool, with the selected province', () => {
   const app = readText('js/app.js');
-  assert.match(app, /const pool = labelPool\(m\.areas, \{selected: state\.selectedArea\}\);/);
+  // … and without the open province once its districts are drawn: two numbers never stand on one place.
+  assert.match(app, /const pool = labelPool\(m\.areas, \{selected: state\.selectedArea\}\)\.filter\(a => !\(state\.level && a\.id === state\.selectedArea\)\);/);
   assert.match(app, /value: labelFigure\(a, num\)/);
 });

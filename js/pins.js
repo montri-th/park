@@ -1,8 +1,13 @@
 /**
  * Park pins: one mark per row that carries a point, never clustered or aggregated.
  *
+ * A pin gives way to the park's own grounds (release 0.2.0): from the whole zoom where the outline the register matched
+ * to a listing is larger than a pin, the outline stands for the park (js/grounds-layers.js) and the pin is not drawn —
+ * `shapeZoom(row)` says from which zoom, Infinity for a listing that keeps its pin (no outline, or one not read yet).
+ *
  * Only rows with a point are drawn, and a point keeps its kind (row.point; never an entrance):
  *   reference  the point the master selected inside the park's own OpenStreetMap area — a filled symbol;
+ *   official   the point an official map gives, which the master checked against the stated district — filled too;
  *   source     the coordinate the listing's source gives, which the master has not verified (“ตำแหน่งยังไม่ยืนยัน”) —
  *              the same shape as an open outline in the same colour (the sibling's mark for a value that is not
  *              established: no new colour, no opacity on a data colour).
@@ -63,16 +68,24 @@ function installCueIcons(map) {
   });
 }
 
-/** GeoJSON points for rows (source coordinate unchanged; id = position in the list). */
-export function pointCollection(rows) {
+/** The zoom of a pin that never gives way to a shape (above every zoom the map draws). */
+export const NEVER = 99;
+/**
+ * GeoJSON points for rows (source coordinate unchanged; id = position in the list). `z`: the whole zoom from which the
+ * listing's grounds stand for it and its pin is not drawn (NEVER for a listing that keeps its pin).
+ */
+export function pointCollection(rows, shapeZoom = () => Infinity) {
   const features = [];
   for (const r of rows) {
     if (!hasPoint(r)) continue;
+    const z = shapeZoom(r);
     features.push({type: 'Feature', geometry: {type: 'Point', coordinates: [r.longitude, r.latitude]},
-      properties: {k: r.id, s: r.series, v: verifiedPoint(r) ? 1 : 0}});
+      properties: {k: r.id, s: r.series, v: verifiedPoint(r) ? 1 : 0, z: Number.isFinite(z) ? z : NEVER}});
   }
   return {type: 'FeatureCollection', features};
 }
+/** A pin is drawn below the zoom where its park's grounds take over (filters are read at whole zooms). */
+export const BELOW_SHAPE = Object.freeze(['<', ['zoom'], ['get', 'z']]);
 
 /** Compact display-only slots for co-located anchors (bounded offset; caller supplies visible anchors). */
 export function separatePins(points, bounds, spacing = 8, {minSpacing = 0.5, maxOffset = 36} = {}) {
@@ -114,11 +127,11 @@ export function separatePins(points, bounds, spacing = 8, {minSpacing = 0.5, max
 }
 
 /** Nearest-first subset of rows inside the viewport (screen space), bounded. */
-export function detailCandidates(rows, project, bounds, limit = MAX_DETAIL_PINS) {
+export function detailCandidates(rows, project, bounds, limit = MAX_DETAIL_PINS, skip = () => false) {
   const cx = (bounds.left + bounds.right) / 2, cy = (bounds.top + bounds.bottom) / 2;
   const out = [];
   for (const r of rows) {
-    if (!hasPoint(r)) continue;
+    if (!hasPoint(r) || skip(r)) continue;
     const p = project([r.longitude, r.latitude]);
     if (!isSourceVisible(p, bounds)) continue;
     out.push({row: r, x: p.x, y: p.y, d: (p.x - cx) ** 2 + (p.y - cy) ** 2});
@@ -132,7 +145,7 @@ export function detailCandidates(rows, project, bounds, limit = MAX_DETAIL_PINS)
  * detail overlay on its container. options.onSelect(row) on activation;
  * options.onLayout(stats) after each layout.
  */
-export function installBranchPins(map, container, {onSelect, onLayout, onHover, reservedBottom = () => 90} = {}) {
+export function installBranchPins(map, container, {onSelect, onLayout, onHover, reservedBottom = () => 90, shapeZoom = () => Infinity} = {}) {
   let focusRows = [], contextRows = [], focusById = new Map(), contextById = new Map(), selectedId = '', hoveredId = '', activeId = '', entries = [], frame = 0, detailKeys = [];
   const rowOf = id => focusById.get(id) || contextById.get(id);
 
@@ -142,7 +155,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
   installCueIcons(map);
   // Quiet context: grey (a UI tone, not a data colour), about half the focus size and never above CONTEXT_MAX_RADIUS px,
   // an open ring for a position not verified; selected reference points are drawn last so they stay on top.
-  map.addLayer({id: PIN_LAYERS.context, type: 'circle', source: SOURCES.context,
+  map.addLayer({id: PIN_LAYERS.context, type: 'circle', source: SOURCES.context, filter: BELOW_SHAPE,
     layout: {'circle-sort-key': ['get', 'v']},
     paint: {'circle-radius': pinSizeExpression(0.55, 0, CONTEXT_MAX_RADIUS), ...contextPaint(),
       'circle-stroke-width': ['case', ['==', ['get', 'v'], 1], 0, 1],
@@ -152,9 +165,10 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
   map.addLayer({id: PIN_LAYERS.focus, type: 'symbol', source: SOURCES.focus,
     layout: {'icon-image': ['case', ['==', ['get', 'v'], 1], ['concat', 'park-cue-', ['to-string', ['get', 's']]], ['concat', 'park-cue-', ['to-string', ['get', 's']], '-hollow']],
       'icon-size': pinSizeExpression(2 / ICON_PX),
-      'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-padding': 0, 'symbol-sort-key': ['get', 'v'], 'symbol-z-order': 'source'}});
-  // The selection ring sits 3.5 px outside the symbol.
-  map.addLayer({id: PIN_LAYERS.selected, type: 'circle', source: SOURCES.selected,
+      'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-padding': 0, 'symbol-sort-key': ['get', 'v'], 'symbol-z-order': 'source'},
+    filter: BELOW_SHAPE});
+  // The selection ring sits 3.5 px outside the symbol (and goes with it where the park's grounds take over).
+  map.addLayer({id: PIN_LAYERS.selected, type: 'circle', source: SOURCES.selected, filter: BELOW_SHAPE,
     paint: {'circle-radius': pinSizeExpression(1, 3.5), 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': cssVar('--map-selected-stroke', '#176B82'), 'circle-stroke-width': 2.5}});
 
   const overlay = document.createElement('div');
@@ -208,7 +222,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
     for (const e of entries) e.button.remove();
     entries = [];
     placement = new Map();
-    if (detailKeys.length) { detailKeys = []; if (map.getLayer(PIN_LAYERS.focus)) map.setFilter(PIN_LAYERS.focus, null); }
+    if (detailKeys.length) { detailKeys = []; if (map.getLayer(PIN_LAYERS.focus)) map.setFilter(PIN_LAYERS.focus, BELOW_SHAPE); }
   }
 
   function layout() {
@@ -221,14 +235,16 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
       report(0, b);
       return;
     }
-    const picked = detailCandidates(focusRows, p => map.project(p), b);
+    // A listing whose grounds are drawn at this zoom has no pin, so it gets no button either (its name label is its button).
+    const at = Math.floor(zoom);
+    const picked = detailCandidates(focusRows, p => map.project(p), b, MAX_DETAIL_PINS, r => shapeZoom(r) <= at);
     const keys = picked.map(p => p.row.id);
     // Rebuild buttons only when the set changes; positions update every frame.
     if (keys.join('|') !== entries.map(e => e.row.id).join('|')) {
       for (const e of entries) e.button.remove();
       entries = picked.map(p => makeEntry(p.row));
       detailKeys = keys;
-      map.setFilter(PIN_LAYERS.focus, keys.length ? ['!', ['in', ['get', 'k'], ['literal', keys]]] : null);
+      map.setFilter(PIN_LAYERS.focus, keys.length ? ['all', BELOW_SHAPE, ['!', ['in', ['get', 'k'], ['literal', keys]]]] : BELOW_SHAPE);
     }
     const projected = entries.map(e => { const p = map.project([e.row.longitude, e.row.latitude]); return {id: e.row.id, x: p.x, y: p.y, entry: e}; });
     let placed;
@@ -305,17 +321,20 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
    * On the first draw a large context is handed to the worker a moment after the focus, so the
    * focused pins and the area fills are not queued behind its index build.
    */
-  let contextTimer = 0, firstContext = true, sentContext = null, contextOnly = 0;
+  let contextTimer = 0, firstContext = true, sentContext = null, contextOnly = 0, sentShapes = '';
   function update(focus, {context = []} = {}) {
     focusRows = focus.filter(hasPoint);
     focusById = new Map(focusRows.map(r => [r.id, r]));
     // Only rows with a published point are drawn as context dots (most rows have none).
     if (context !== contextRows) { contextRows = context; contextById = new Map(contextRows.filter(hasPoint).map(r => [r.id, r])); }
     contextOnly = Math.max(0, contextById.size - focusRows.filter(r => contextById.has(r.id)).length);
-    map.getSource(SOURCES.focus)?.setData(pointCollection(focusRows));
+    map.getSource(SOURCES.focus)?.setData(pointCollection(focusRows, shapeZoom));
     clearTimeout(contextTimer);
-    const sendContext = () => { firstContext = false; sentContext = contextRows; map.getSource(SOURCES.context)?.setData(pointCollection(contextRows)); };
-    if (sentContext !== contextRows) {
+    // A focus row's own dot gives way with its symbol where its grounds take over (a row outside the focus has no
+    // shape drawn, so its dot stays): the dots are sent again when the filters change or other grounds are drawn.
+    const shapes = focusRows.filter(r => Number.isFinite(shapeZoom(r))).map(r => r.id).join(',');
+    const sendContext = () => { firstContext = false; sentContext = contextRows; sentShapes = shapes; map.getSource(SOURCES.context)?.setData(pointCollection(contextRows, r => (focusById.has(r.id) ? shapeZoom(r) : Infinity))); };
+    if (sentContext !== contextRows || sentShapes !== shapes) {
       if (firstContext && contextRows.length > 5000) contextTimer = setTimeout(sendContext, 900);
       else sendContext();
     }
@@ -326,7 +345,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
   function select(id) {
     selectedId = id || '';
     const r = rowOf(selectedId);
-    map.getSource(SOURCES.selected)?.setData(r ? pointCollection([r]) : {type: 'FeatureCollection', features: []});
+    map.getSource(SOURCES.selected)?.setData(r ? pointCollection([r], shapeZoom) : {type: 'FeatureCollection', features: []});
     for (const e of entries) e.button.classList.toggle('is-selected', e.row.id === selectedId);
     schedule();
   }

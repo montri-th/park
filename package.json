@@ -1,9 +1,9 @@
 {
   "name": "citymeter-park",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "CityMETER · Park — province-first 3D map of every listing in the CityMETER park research register across Thailand, each with its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source",
+  "description": "CityMETER · Park — 3D map of every listing in the CityMETER park research register across Thailand, by province, district and subdistrict: each park with its grounds on the map, its size, what the map holds in it, its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -14,6 +14,7 @@
     "check:lds": "node scripts/check-lds-parity.mjs",
     "handoff:manifest": "node scripts/build-handoff.mjs",
     "handoff:bundle": "node scripts/build-handoff.mjs --zip dist/CityMETER-Park-Developer-Handoff.zip",
-    "verify:live": "node scripts/verify-live.mjs"
+    "verify:live": "node scripts/verify-live.mjs",
+    "sheet:tables": "node scripts/sheet-tables.mjs"
   }
 }

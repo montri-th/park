@@ -770,7 +770,9 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
       'fill-extrusion-color': palette.venue,
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': ['get', 'base'],
-      'fill-extrusion-opacity': 0.92,
+      // A building a page colours as the place's own is drawn opaque (at the owner's request, for the whole family);
+      // this page joins no building to a park, so the layer stays empty.
+      'fill-extrusion-opacity': 1,
       'fill-extrusion-vertical-gradient': true,
     },
   }, before);
