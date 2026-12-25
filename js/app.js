@@ -55,6 +55,7 @@
  */
 import {registerDataNames} from './lang.js';
 import {provinces as provinceList, provinceByCode, provinceCodeFrom, setProvinces, decodeDataset, filterRows, unknownUnder, summarize, hasPoint, verifiedPoint, pointWord, frameBoxOf, unitWords, pinRadius, squareAround, COHORTS, DEFAULT_COHORT, POINT_WORDS} from './model.js';
+import {hasThing, offerSummary} from './offer.js';
 import {buildAreaIndex, attachFrames, areaLabel, areaLocator, recordBounds} from './areas.js';
 import {summarizeAreaInsight, filterAreaRows} from './area-insight.js';
 import {renderInsightChart} from './charts.js';
@@ -316,7 +317,7 @@ function update({fit = false} = {}) {
   const open = openArea();
   state.baseRows = !area ? state.scopeRows : open ? listingsIn(state.scopeRows.filter(r => r.area === area.id), placesOf(area.id), open.code) : state.scopeRows.filter(r => r.area === area.id);
   // What the size and the map filters leave out because it is not known, said with its number in the panel.
-  const thing = state.data.things.find(x => x.id === f.has) || null;
+  const thing = state.data.thingFilters.find(x => x.id === f.has) || null;
   const lost = unknownUnder(state.data.rows, {...scope, province: state.selectedArea});
   state.unknown = lost.size || lost.has ? {...lost, thing} : null;
   state.insight = summarizeAreaInsight(state.scopeRows, state.index);
@@ -362,7 +363,7 @@ function update({fit = false} = {}) {
 const detailRows = () => state.rows;
 /** The words of a size class and of a thing on the map in a filter, in the page's language. */
 const sizeLabel = c => (LANG === 'en' ? `${c.en} · ${classRange(c, state.data.sizeClasses, 'en')}` : `${c.th} · ${classRange(c, state.data.sizeClasses)}`);
-const hasLabel = x => (LANG === 'en' ? `${x.en} on the map` : `มี${x.th}ตามแผนที่`);
+const hasLabel = x => (LANG === 'en' ? x.en : `มี${x.th}`);
 
 /** Counter + table follow the rows that carry detail. */
 function syncList() {
@@ -526,7 +527,7 @@ function pictureOf(rows, {address = 'TH', mapParks = null} = {}) {
   const residents = wholeReading() && size.known ? peopleOf(address) : null;
   // The parks on the map beside the register follow no filter of the register: under one, the line says so.
   const f = values(), narrowed = NARROWING.some(k => f[k]);
-  return {size, mapParks, mapParksShown: state.showMapParks, mapParksNarrowed: narrowed, capacity: residents ? {sqm: size.sqm, known: size.known, total: size.total, people: residents.people, month: residents.month} : null};
+  return {size, offer: offerSummary(rows, state.data.thingFilters), mapParks, mapParksShown: state.showMapParks, mapParksNarrowed: narrowed, capacity: residents ? {sqm: size.sqm, known: size.known, total: size.total, people: residents.people, month: residents.month} : null};
 }
 /** The districts of an open province by known park ground per registered person, where the page has that table (data/parks.json meta.size.capacityTable). */
 function capacityOf(province) {
@@ -850,9 +851,9 @@ function filterGroup(id) {
 }
 
 /** A size row in a panel: filter to that size class (or to the listings whose size is not known), staying where the reader is. */
-function filterSize(id) {
-  if (![...$('size').options].some(o => o.value === id)) return;
-  $('size').value = $('size').value === id ? '' : id;
+function filterChoice(field, id) {
+  if (![...$(field).options].some(o => o.value === id)) return;
+  $(field).value = $(field).value === id ? '' : id;
   state.focusAreaIds = [];
   state.history = [];
   const keep = state.panel.mode === 'area';
@@ -887,7 +888,8 @@ function onPanelAction(event) {
     case 'select-area': selectArea(id); break;
     case 'select-district': case 'select-subarea': case 'crumb-area': case 'crumb-sub': selectSubarea(id); break;
     case 'select-park': selectPark(id); break;
-    case 'filter-size': filterSize(value); break;
+    case 'filter-size': filterChoice('size', value); break;
+    case 'filter-has': filterChoice('has', value); break;
     case 'toggle-map-parks': toggleMapParks(); renderPanel(); document.querySelector('#panel-view [data-action="toggle-map-parks"]')?.focus({preventScroll: true}); break;
     case 'filter-group': filterGroup(value); break;
     case 'filter-reason': filterReason(value); break;
@@ -1761,7 +1763,7 @@ function refreshOptionCounts() {
     provinces.set(r.province, (provinces.get(r.province) || 0) + 1);
     if (r.review) reasons.set(r.review.id, (reasons.get(r.review.id) || 0) + 1);
     sizes.set(r.sizeClass, (sizes.get(r.sizeClass) || 0) + 1);
-    for (const x of r.grounds?.usable ? r.grounds.inside : []) mapped.set(x.id, (mapped.get(x.id) || 0) + 1);
+    for (const x of state.data.thingFilters) if (hasThing(r, x.id)) mapped.set(x.id, (mapped.get(x.id) || 0) + 1);
   }
   const withCount = (label, n) => (n ? `${label} (${num(n)})` : label);
   const collator = new Intl.Collator('th');

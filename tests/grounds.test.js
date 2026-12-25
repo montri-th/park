@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT, load, readJSON, readText, sha256} from './helpers.js';
-import {hasPoint, verifiedPoint, summarize, filterRows, hasMapped, unknownUnder} from '../js/model.js';
+import {hasPoint, verifiedPoint, summarize, filterRows, unknownUnder} from '../js/model.js';
+import {onTheMap, hasThing} from '../js/offer.js';
 import {GROUNDS_SCHEMA, GROUNDS_BASE, decodeGrounds, createGroundsStore, shapeKind, shapeZoomOf, groundsCollection, circleCollection, mapParkCollection, shapeFrame, provincesInView, mapParksIn} from '../js/grounds.js';
 import {GROUND_LAYERS, CIRCLE_DASH} from '../js/grounds-layers.js';
 import {ringSqm, sizeSummary, SHAPE_MIN_ZOOM} from '../js/size.js';
@@ -180,12 +181,12 @@ test('the parks on the map that the register does not list are never a listing a
   assert.equal(mapParksIn(null), null, 'not read yet is not “none”');
 });
 
-test('what the map holds in a park: counts inside a usable outline; the map filter leaves out what is not known and says how many', () => {
+test('what the map holds in a park: counts inside a usable outline; the filter “มีในสวน” leaves out what is not known and says how many', () => {
   const {data, raw, report} = load();
   const things = data.things.map(t => t.id);
   assert.deepEqual(things, ['toilets', 'water', 'playground', 'fitness', 'pitch', 'track', 'pool', 'parking', 'bikeParking']);
-  assert.deepEqual(data.thingFilters.map(t => t.id), ['playground', 'track', 'toilets']);
-  const per = Object.fromEntries(things.map(id => [id, data.rows.filter(r => hasMapped(r, id)).length]));
+  assert.deepEqual(data.thingFilters.map(t => t.id), ['playground', 'track', 'fitness', 'pitch', 'pool', 'toilets', 'water', 'parking', 'bikeParking', 'bikeTrack', 'dogZone', 'learning']);
+  const per = Object.fromEntries(things.map(id => [id, data.rows.filter(r => onTheMap(r, id)).length]));
   assert.deepEqual(per, report.counts.grounds.inside);
   assert.equal(data.rows.filter(r => r.grounds?.usable && r.grounds.inside.length).length, report.counts.grounds.withInside);
   for (const r of data.rows.filter(x => x.grounds)) {
@@ -198,7 +199,8 @@ test('what the map holds in a park: counts inside a usable outline; the map filt
   // The filter and what it does not know.
   for (const id of ['playground', 'track', 'toilets']) {
     const shown = filterRows(data.rows, {has: id}), u = unknownUnder(data.rows, {has: id});
-    assert.equal(shown.length, per[id]);
+    assert.equal(shown.length, data.rows.filter(r => hasThing(r, id)).length);
+    assert.ok(shown.length >= per[id], `${id}: what the map holds, and what the city's page names beside it`);
     assert.equal(shown.length + u.has, data.rows.length, `${id}: every listing is either shown or counted as not known`);
     assert.equal(u.size, 0);
   }

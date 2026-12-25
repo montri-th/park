@@ -12,6 +12,7 @@
 import {esc, num, nw, heading, say, many, monthText, LANG} from './html.js';
 import {parkList, headlinePair, provenance} from './panel.js';
 import {firstPicture, sizeSection, unknownNote} from './facts-panel.js';
+import {offerSection} from './offer.js';
 import {sizeText, perPersonText} from './size.js';
 import {provinceByCode} from './model.js';
 import {areaName, boundaryText, levelWord, subareaHead, subareaListHtml} from './shell/subareas.js';
@@ -108,7 +109,7 @@ export function renderLevelArea(v, {lang = LANG, ctx = {}, picture = {}, classes
   const inside = !sub && v.level ? `${levelListHtml(v.level, {lang})}${unplacedSection(v.level, {lang})}` : '';
   const rows = v.listed ? `<section class="panel-section"><div class="section-heading">${heading('park', say(lang, `รายการใน${word}นี้`, `Listings in this ${word}`))}<span class="hint">${count(v.listed, lang)} ${unitWord(lang, v.listed)}</span></div>${parkList(v.rows.slice(0, listLimit))}
       ${v.listed > listLimit ? `<p class="list-more"><button type="button" class="link-button" data-action="open-table">${say(lang, `ดูทั้งหมด ${count(v.listed, lang)} รายการ`, `See all ${count(v.listed, lang)} listings`)}</button></p>` : ''}</section>` : '';
-  return `${head}${inside}${v.listed ? sizeSection(picture.size, classes, {lang}) : ''}${rows}
+  return `${head}${inside}${v.listed ? `${sizeSection(picture.size, classes, {lang})}${offerSection(picture.offer, {lang})}` : ''}${rows}
     ${provenance(ctx, boundary, {points: v.reference > 0, official: v.official > 0, unverified: v.unverified > 0,
-      grounds: Boolean(picture.size?.outline || picture.mapParks != null), people: picture.capacity ? picture.capacity.month : ''})}`;
+      grounds: Boolean(picture.size?.outline || picture.mapParks != null), city: Boolean(picture.offer?.city), people: picture.capacity ? picture.capacity.month : ''})}`;
 }

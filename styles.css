@@ -922,6 +922,10 @@ td.num, th.num { text-align: right; }
 .thing-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .thing-list li { display: inline-flex; align-items: baseline; gap: 6px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); font-size: 13px; line-height: 1.4; }
 .park-shape .facts, .park-quality .facts { grid-template-columns: 96px minmax(0, 1fr); margin-top: 0; }
+.thing-list small { color: var(--text-secondary); font-size: var(--text-caption, .75rem); }
+.offer-source { margin: 10px 0 6px; font-size: .875rem; font-weight: 600; }
+.offer-section .hint { margin: 8px 0 0; }
+.offer-hours { margin: 10px 0 0; }
 .park-shape .section-heading, .park-quality .section-heading { flex-wrap: wrap; }
 .park-shape .section-heading .hint, .park-quality .section-heading .hint { white-space: normal; text-align: right; }
 .detail-foot { display: grid; gap: 6px; }

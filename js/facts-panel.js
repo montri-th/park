@@ -18,8 +18,9 @@
  *   - nothing here grades a park or puts parks in an order of merit.
  */
 import {esc, num, nw, pic, heading, say, many, dayText, monthText, LANG} from './html.js';
+import {cityBlock, cityFacts, sameHours} from './offer.js';
 import {sizeText, classRange, knownSqm, sizeSource, perPerson, perPersonText, hoursText, UNKNOWN} from './size.js';
-import {provinceByCode} from './model.js';
+import {provinceByCode, safeURL} from './model.js';
 import {shapeKind} from './grounds.js';
 
 const EN = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0});
@@ -116,15 +117,15 @@ export function sizeSection(s, classes = [], {lang = LANG, where = null} = {}) {
 }
 
 /**
- * What the filters “ขนาด” and “ตามแผนที่” leave out because it is not known (js/model.js unknownUnder), said with its
+ * What the filters “ขนาด” and “มีในสวน” leave out because it is not known (js/model.js unknownUnder), said with its
  * number. {size, has, thing: {th, en} | null}; '' when neither filter hides an unknown.
  */
 export function unknownNote(unknown, lang = LANG) {
   const {size = 0, has = 0, thing = null} = unknown || {}, parts = [];
   if (size) parts.push(`<span>${say(lang, `ตัวกรองขนาดแสดงเฉพาะรายการที่รู้ขนาด · อีก ${nw(`<strong class="data-number">${count(size, lang)}</strong> รายการ`)} ยังไม่รู้ขนาด จึงไม่อยู่ในผลนี้`,
     `The size filter shows listings of known size only · another ${nw(`<strong class="data-number">${count(size, lang)}</strong> ${many(size, 'listing')}`)} ${many(size, 'has', 'have')} no known size and ${many(size, 'is', 'are')} not in this result`)}</span><button type="button" class="btn quiet" data-action="filter-size" data-value="${UNKNOWN}">${say(lang, 'ดูรายการที่ยังไม่รู้ขนาด', 'See the listings of unknown size')}</button>`);
-  if (has && thing) parts.push(`<span>${say(lang, `แสดงเฉพาะรายการที่แผนที่มี${thing.th}อยู่ในขอบเขต · อีก ${nw(`<strong class="data-number">${count(has, lang)}</strong> รายการ`)} แผนที่ยังไม่ได้ลงไว้หรือยังไม่มีขอบเขต ซึ่งไม่ได้แปลว่าไม่มี`,
-    `Showing only the listings whose outline holds ${thing.en.toLowerCase()} on the map · for another ${nw(`<strong class="data-number">${count(has, lang)}</strong> ${many(has, 'listing')}`)} the map has no such mark or no outline yet, which does not mean there is none`)}</span><button type="button" class="btn quiet" data-action="clear-filter" data-id="has">${say(lang, 'ดูทุกรายการ', 'See every listing')}</button>`);
+  if (has && thing) parts.push(`<span>${say(lang, `แสดงเฉพาะรายการที่แผนที่หรือหน้าเว็บของ กทม. ระบุว่ามี${thing.th} · อีก ${nw(`<strong class="data-number">${count(has, lang)}</strong> รายการ`)} ยังไม่มีแหล่งใดระบุ ซึ่งไม่ได้แปลว่าไม่มี`,
+    `Showing only the listings where the map or Bangkok’s own page names it (${thing.en.toLowerCase()}) · for another ${nw(`<strong class="data-number">${count(has, lang)}</strong> ${many(has, 'listing')}`)} no source says so yet, which does not mean there is none`)}</span><button type="button" class="btn quiet" data-action="clear-filter" data-id="has">${say(lang, 'ดูทุกรายการ', 'See every listing')}</button>`);
   return parts.length ? `<div class="empty-note unknown-note" role="note">${parts.join('')}</div>` : '';
 }
 
@@ -200,18 +201,24 @@ export function parkQualitySection(row, meta = {}, {lang = LANG, opened = ''} = 
   if (g?.usable && g.inside.length) mapped = `${thingList(g.inside, lang)}<p class="hint">${say(lang, 'จำนวนที่แผนที่ลงไว้ในขอบเขตของสวน', 'Counts of what is mapped inside the park’s outline')} · ${esc(caveat)}</p>`;
   else if (g?.usable) mapped = `<p class="subtle">${say(lang, 'แผนที่ยังไม่ได้ลงสิ่งเหล่านี้ไว้ในขอบเขตของสวน', 'The map holds none of these inside the park’s outline yet')}</p><p class="hint">${esc(caveat)}</p>`;
   else mapped = `<p class="subtle">${say(lang, 'ยังไม่มีขอบเขตของสวนนี้บนแผนที่ที่ใช้ได้ จึงยังนับสิ่งที่อยู่ในสวนไม่ได้', 'The map has no usable outline of this park yet, so what stands inside cannot be counted')}</p>`;
-  const rows = [];
-  if (g?.usable && g.hours) rows.push([say(lang, 'เวลาเปิด', 'Opening hours'), `${hoursHtml(g.hours, lang)}<br><span class="hint">${esc(perMap(meta, lang))}</span>`]);
+  const rows = [], city = cityBlock(row, meta, {lang, link: (u, words) => sourceLink(u, words)}), said = cityFacts(row, meta, {lang});
+  if (said.hours) rows.push([say(lang, 'เวลาเปิด', 'Opening hours'), said.hours]);
+  if (g?.usable && g.hours && !(row.official?.hours && sameHours(row.official.hours, g.hours))) rows.push([say(lang, said.hours ? 'เวลาเปิดบนแผนที่' : 'เวลาเปิด', said.hours ? 'Hours on the map' : 'Opening hours'), `${hoursHtml(g.hours, lang)}<br><span class="hint">${esc(perMap(meta, lang))}</span>`]);
+  if (said.fee) rows.push([say(lang, 'ค่าเข้า', 'Fee'), said.fee]);
   for (const s of g?.usable ? g.stated : []) rows.push([say(lang, STATED[s.id]?.th || s.id, STATED[s.id]?.en || s.id), `${esc(say(lang, s.value.th, s.value.en))}<br><span class="hint">${esc(perMap(meta, lang))}</span>`]);
   if (row.programme) rows.push([say(lang, 'โครงการ', 'Programme'), `${esc(say(lang, row.programme.th, row.programme.en))}${row.programmeStatus ? ` · ${esc(say(lang, row.programmeStatus.th, row.programmeStatus.en))}` : ''}<br><span class="hint">${say(lang, 'ตามที่ทะเบียนวิจัยบันทึก', 'as the research register records it')}</span>`]);
   if (row.agency) rows.push([say(lang, 'หน่วยงานตามแหล่ง', 'Agency per source'), `<span lang="th" translate="no">${esc(row.agency)}</span>`]);
+  if (!opened && said.opened) rows.push([say(lang, 'วันเปิด', 'Opened'), said.opened]);
   if (opened) rows.push([say(lang, 'วันเปิด', 'Opened'), `${esc(opened)}<br><span class="hint">${say(lang, 'ตามที่แหล่งระบุ', 'as the source declares')}</span>`]);
   return `<section class="panel-section park-quality" aria-labelledby="quality-title">
-    <div class="section-heading">${heading('quality', say(lang, 'สิ่งที่มีในสวนตามแผนที่', 'What the map holds in the park'), 'quality-title')}<span class="hint">${mapDay ? `OpenStreetMap · ${esc(mapDay)}` : 'OpenStreetMap'}</span></div>
+    <div class="section-heading">${heading('quality', city ? say(lang, 'สิ่งที่มีในสวน', 'What the park has') : say(lang, 'สิ่งที่มีในสวนตามแผนที่', 'What the map holds in the park'), 'quality-title')}<span class="hint">${city ? say(lang, 'หน้าเว็บของ กทม. และแผนที่', 'Bangkok’s own page and the map') : mapDay ? `OpenStreetMap · ${esc(mapDay)}` : 'OpenStreetMap'}</span></div>
+    ${city}${city ? `<h4 class="offer-source">${say(lang, `ตามแผนที่ OpenStreetMap${mapDay ? ` ${mapDay}` : ''}`, `Per OpenStreetMap${mapDay ? `, ${mapDay}` : ''}`)}</h4>` : ''}
     ${mapped}
     ${rows.length ? `<dl class="facts">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
   </section>`;
 }
+/** A link to the page a fact was read from; '' for an address the page will not open. */
+const sourceLink = (url, words) => { const u = safeURL(url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(words)}</a>` : ''; };
 const STATED = Object.freeze({wheelchair: {th: 'รถเข็น', en: 'Wheelchair'}, lit: {th: 'ไฟส่องสว่าง', en: 'Lighting'}, fee: {th: 'ค่าเข้า', en: 'Fee'}, dog: {th: 'สุนัข', en: 'Dogs'}});
 
 /**

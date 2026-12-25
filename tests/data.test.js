@@ -94,7 +94,9 @@ test('every row: a known group, a province of the frames, words for each code, a
   const published = new Set(['id', 'name', 'nameEn', 'index', 'group', 'groupId', 'series', 'cohort', 'review', 'reasons', 'role', 'total', 'related', 'parentName', 'access', 'operating',
     'province', 'area', 'district', 'districtEn', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'pointReadOn', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack',
     // release 0.2.0: the size the register holds with a confirmed unit, the programme, the matched outline, the size the page uses and its class
-    'officialSqm', 'sizeBasis', 'programme', 'programmeStatus', 'grounds', 'sqm', 'sizeClass']);
+    'officialSqm', 'sizeBasis', 'programme', 'programmeStatus', 'grounds', 'sqm', 'sizeClass',
+    // release 0.3.0: what Bangkok's own page states about a park of its list
+    'official']);
   for (const r of data.rows) {
     assert.match(r.id, /^PRK-[A-Z0-9]+-[0-9a-z]+$/, `${r.id}: the master's record id`);
     assert.ok(r.name, `${r.id} has a name`);

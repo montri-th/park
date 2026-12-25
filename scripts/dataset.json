@@ -15,7 +15,8 @@
   "pointLog": "GEOCODE_LOG",
   "outlines": "25_OSM_OUTLINES",
   "mapParks": "26_OSM_PARKS_NOT_IN_REG",
-  "osmMethod": "27_OSM_METHOD"
+  "osmMethod": "27_OSM_METHOD",
+  "official": "28_PARK_FACILITIES_OFFICIAL"
  },
  "id": "park_record_id",
  "defaultView": "all",
@@ -291,6 +292,353 @@
    {"id": "other", "th": "พื้นที่คล้ายสวนประเภทอื่น", "en": "Other park-like area"}
   ]
  },
+ "official": {
+  "basis": "list106",
+  "host": "bangkok.go.th",
+  "columns": {
+   "id": "park_record_id",
+   "name": "name_th",
+   "type": "fact_type",
+   "key": "fact_key",
+   "text": "value_text",
+   "states": "page_states",
+   "url": "source_url",
+   "day": "checked_on",
+   "note": "limitations"
+  },
+  "types": {
+   "facility": "facility",
+   "hours": "opening_hours",
+   "fee": "entry_fee",
+   "opened": "opened_year",
+   "size": "size_stated",
+   "none": "none_found"
+  },
+  "designNotes": [
+   "เป็นข้อมูลการออกแบบ",
+   "หน้าอธิบายวัตถุประสงค์การออกแบบ"
+  ],
+  "things": [
+   {
+    "id": "toilets",
+    "key": "toilet",
+    "th": "ห้องน้ำ",
+    "en": "Toilets"
+   },
+   {
+    "id": "playground",
+    "key": "playground",
+    "th": "สนามเด็กเล่น",
+    "en": "Playground"
+   },
+   {
+    "id": "parking",
+    "key": "parking",
+    "th": "ที่จอดรถ",
+    "en": "Parking"
+   },
+   {
+    "id": "pitch",
+    "key": "sports_court",
+    "th": "สนามกีฬา",
+    "en": "Sports pitch"
+   },
+   {
+    "id": "fitness",
+    "key": "outdoor_fitness",
+    "th": "เครื่องออกกำลังกาย",
+    "en": "Exercise station"
+   },
+   {
+    "id": "track",
+    "key": "jogging_track",
+    "th": "ลู่วิ่ง",
+    "en": "Running track"
+   },
+   {
+    "id": "learning",
+    "key": "library_or_learning",
+    "th": "ห้องสมุดหรือแหล่งเรียนรู้",
+    "en": "Library or learning place"
+   },
+   {
+    "id": "dogZone",
+    "key": "dog_zone",
+    "th": "พื้นที่สำหรับสุนัข",
+    "en": "Dog area"
+   },
+   {
+    "id": "bikeTrack",
+    "key": "bicycle_track",
+    "th": "ทางจักรยาน",
+    "en": "Cycling path"
+   },
+   {
+    "id": "pond",
+    "key": "lake_or_pond",
+    "th": "สระหรือบ่อน้ำ",
+    "en": "Pond"
+   },
+   {
+    "id": "pool",
+    "key": "swimming_pool",
+    "th": "สระว่ายน้ำ",
+    "en": "Swimming pool"
+   },
+   {
+    "id": "seats",
+    "key": "other:seats",
+    "th": "ที่นั่งพัก",
+    "en": "Seats"
+   },
+   {
+    "id": "pavilion",
+    "key": "other:pavilion",
+    "th": "ศาลาพัก",
+    "en": "Pavilion"
+   },
+   {
+    "id": "museum",
+    "key": "other:museum",
+    "th": "พิพิธภัณฑ์",
+    "en": "Museum"
+   },
+   {
+    "id": "plaza",
+    "key": "other:plaza",
+    "th": "ลานกิจกรรม",
+    "en": "Activity plaza"
+   }
+  ],
+  "filters": [
+   "playground",
+   "track",
+   "fitness",
+   "pitch",
+   "pool",
+   "toilets",
+   "water",
+   "parking",
+   "bikeParking",
+   "bikeTrack",
+   "dogZone",
+   "learning"
+  ],
+  "fees": {
+   "ค่าเข้าฟรี": {
+    "th": "เข้าฟรี",
+    "en": "Free entry"
+   },
+   "ค่าเข้าสวน 10 บาท/คน": {
+    "th": "10 บาทต่อคน",
+    "en": "10 baht a person"
+   }
+  },
+  "readings": {
+   "toilet": {
+    "มีห้องน้ำ": {},
+    "ห้องน้ำ": {},
+    "มีห้องน้ำ และล็อกเกอร์เก็บของ": {
+     "th": "มีล็อกเกอร์เก็บของ",
+     "en": "with lockers"
+    },
+    "สุขาสาธารณะ 1 หลัง": {
+     "th": "1 หลัง",
+     "en": "1 building"
+    }
+   },
+   "playground": {
+    "มีสนามเด็กเล่น": {},
+    "สนามเด็กเล่น": {}
+   },
+   "parking": {
+    "มีที่จอดรถ": {}
+   },
+   "sports_court": {
+    "มีลานกีฬา": {},
+    "ลานกีฬา": {},
+    "มีสนามกีฬา": {},
+    "สนามกีฬา เช่น ตะกร้อ บาสเกตบอล ฟุตซอล": {
+     "th": "ตะกร้อ บาสเกตบอล ฟุตซอล",
+     "en": "sepak takraw, basketball, futsal"
+    },
+    "ลานกีฬา เช่น บาสเกตบอล ลานสเก็ต": {
+     "th": "บาสเกตบอล ลานสเก็ต",
+     "en": "basketball, skating"
+    },
+    "มีลานกีฬาสำหรับแอโรบิก โยคะ": {
+     "th": "แอโรบิก โยคะ",
+     "en": "aerobics, yoga"
+    },
+    "สนามบาสเกตบอล": {
+     "th": "บาสเกตบอล",
+     "en": "basketball"
+    },
+    "สนามกีฬาสำหรับตะกร้อ": {
+     "th": "ตะกร้อ",
+     "en": "sepak takraw"
+    },
+    "ศูนย์กีฬา เช่น สระว่ายน้ำ สนามฟุตซอล ลานเปตอง": {
+     "th": "ฟุตซอล เปตอง",
+     "en": "futsal, pétanque"
+    },
+    "สนามกีฬาในร่ม": {
+     "th": "ในร่ม",
+     "en": "indoor"
+    },
+    "ลานกีฬา เช่น สนามฟุตบอล บาสเกตบอล ตระกร้อ": {
+     "th": "ฟุตบอล บาสเกตบอล ตะกร้อ",
+     "en": "football, basketball, sepak takraw"
+    },
+    "ลานกีฬา เช่น ฟุตบอล บาสเกตบอล ตะกร้อ": {
+     "th": "ฟุตบอล บาสเกตบอล ตะกร้อ",
+     "en": "football, basketball, sepak takraw"
+    },
+    "แบดมินตัน": {
+     "th": "แบดมินตัน",
+     "en": "badminton"
+    },
+    "สนามกีฬา เช่น ฟุตซอล บาสเกตบอล": {
+     "th": "ฟุตซอล บาสเกตบอล",
+     "en": "futsal, basketball"
+    },
+    "สนามกีฬา เช่น สนามฟุตซอล": {
+     "th": "ฟุตซอล",
+     "en": "futsal"
+    },
+    "มีสนามฟุตซอล": {
+     "th": "ฟุตซอล",
+     "en": "futsal"
+    }
+   },
+   "outdoor_fitness": {
+    "ลานสุขภาพ เครื่องออกกำลังกาย": {},
+    "ฟิตเนสกลางแจ้ง": {},
+    "เครื่องออกกำลังกาย": {},
+    "มีเครื่องออกกำลังกาย": {},
+    "สถานีออกกำลังกายกลางแจ้ง": {},
+    "บาร์โหนออกกำลังกาย": {
+     "th": "บาร์โหน",
+     "en": "pull-up bars"
+    }
+   },
+   "jogging_track": {
+    "เส้นทางวิ่ง": {},
+    "เส้นทางเดิน-วิ่ง": {},
+    "มีลู่วิ่ง": {},
+    "มีลู่วิ่งออกกำลังกาย": {},
+    "เส้นทางวิ่ง ระยะทางประมาณ 600 เมตร": {
+     "th": "ประมาณ 600 ม.",
+     "en": "about 600 m"
+    },
+    "เส้นทางวิ่ง ระยะทาง 1,030 เมตร": {
+     "th": "1,030 ม.",
+     "en": "1,030 m"
+    },
+    "วิ่งเส้นทาง 2.8 กม.": {
+     "th": "2.8 กม.",
+     "en": "2.8 km"
+    },
+    "เส้นทางวิ่งระยะทางประมาณ 750 ม.": {
+     "th": "ประมาณ 750 ม.",
+     "en": "about 750 m"
+    },
+    "ทางเดินวิ่ง ระยะทาง 400 ม.": {
+     "th": "400 ม.",
+     "en": "400 m"
+    },
+    "มีลู่วิ่งรอบบ่อ": {
+     "th": "รอบบ่อน้ำ",
+     "en": "round the pond"
+    }
+   },
+   "library_or_learning": {
+    "มีห้องสมุดสีเขียว": {
+     "th": "ห้องสมุด",
+     "en": "library"
+    },
+    "ห้องสมุด": {
+     "th": "ห้องสมุด",
+     "en": "library"
+    },
+    "มีห้องสมุดเพื่อการเรียนรู้": {
+     "th": "ห้องสมุด",
+     "en": "library"
+    },
+    "ศูนย์เรียนรู้สวนผักสวนครัว": {
+     "th": "สวนผักสวนครัว",
+     "en": "kitchen garden"
+    },
+    "แหล่งเรียนรู้พันธุ์ไม้หายาก": {
+     "th": "พันธุ์ไม้หายาก",
+     "en": "rare plants"
+    },
+    "ห้องเรียนธรรมชาติด้านศิลปะและนิเวศวิทยาสำหรับเด็ก": {
+     "th": "ธรรมชาติและศิลปะสำหรับเด็ก",
+     "en": "nature and art for children"
+    },
+    "แหล่งเรียนรู้ป่าชายเลน": {
+     "th": "ป่าชายเลน",
+     "en": "mangrove"
+    }
+   },
+   "dog_zone": {
+    "พาสัตว์เลี้ยงมาเดินเล่นและออกกำลังกาย (Dog Park)": {},
+    "สวนสำหรับสุนัข (Dog Park)": {},
+    "สวนสำหรับสุนัข (Dog park)": {},
+    "พาสุนัขมาเดินเล่นได้ (Dog park)": {}
+   },
+   "bicycle_track": {
+    "เส้นทางปั่นจักรยาน": {},
+    "เส้นทางจักรยาน ระยะทาง 1,130 เมตร": {
+     "th": "1,130 ม.",
+     "en": "1,130 m"
+    },
+    "ปั่นจักรยานเส้นทาง 3.4 กม.": {
+     "th": "3.4 กม.",
+     "en": "3.4 km"
+    },
+    "เส้นทางจักรยาน ระยะทาง 4.2 กม.": {
+     "th": "4.2 กม.",
+     "en": "4.2 km"
+    }
+   },
+   "lake_or_pond": {
+    "มีสระน้ำ": {},
+    "มีบ่อน้ำกลางสวน": {},
+    "บ่อบัว 2 บ่อ": {
+     "th": "บ่อบัว 2 บ่อ",
+     "en": "2 lotus ponds"
+    }
+   },
+   "swimming_pool": {
+    "ศูนย์กีฬา เช่น สระว่ายน้ำ สนามฟุตซอล ลานเปตอง": {}
+   },
+   "other": {
+    "มีม้านั่ง": {
+     "thing": "seats"
+    },
+    "มีที่นั่ง": {
+     "thing": "seats"
+    },
+    "มีที่นั่งพักผ่อน": {
+     "thing": "seats"
+    },
+    "มีศาลาที่พัก": {
+     "thing": "pavilion"
+    },
+    "ศาลาพักผ่อน 1 หลัง": {
+     "thing": "pavilion"
+    },
+    "มีพิพิธภัณฑ์": {
+     "thing": "museum"
+    },
+    "มีลานกิจกรรม": {
+     "thing": "plaza"
+    }
+   }
+  }
+ },
  "searchAliases": {
   "note": "Names a reader types that the register does not hold. Each stands for a place found by its position, never by a likeness of names: the key is the listing, the reference is the row of CityMETER · Shopping Center it stands beside.",
   "PRK-G15-c4137b50019c": {"names": ["PARC Bangna"], "reference": "Shopping Center SC-000977, 44 m from the park's point (read 2026-12-25)"}
@@ -299,12 +647,12 @@
  "limitations": [
   "A research register of source listings, not a census of Thailand's parks: a province or a type without a listing is not covered yet, never a measured zero.",
   "Every listing with a province is shown, at the owner's request, including the listings the register has not finished checking; each carries its status and the reason. A listing is a source observation, never a field-verified place.",
-  "A listing passes the register's count rule when it is a main park with evidence of public use in the period its source reports; today's opening hours, fees, closures and day-to-day management are not confirmed for any listing.",
+  "A listing passes the register's count rule when it is a main park with evidence of public use in the period its source reports; opening hours and fees are what Bangkok's own page or the map stated on the day it was read; closures and day-to-day management are not confirmed for any listing.",
   "One listing is one source identity; a canonical physical site id is still pending in the register, so two listings can describe one place. Listings the register marks as a part of another park, a possible part or project, a second listing of the same park or a place that is not a park stay visible and are not added to an area total.",
   "Province and district are the labels the source declares; no district code or boundary is inferred.",
   "A reference point lies inside the park's own OpenStreetMap area, and an official map point is the point Bangkok's 15-minute park map gives, checked to lie in the stated district: neither is an entrance. Any other point is the coordinate the listing's source gives, which the register has not verified: it is drawn as position not verified, and only where it lies in the listing's province.",
   "A park's size is the size an official source states, where the register holds one with a confirmed unit (Bangkok's lists), else the size of its outline on OpenStreetMap; every other listing has no known size, which is never a zero. A sum of sizes is a lower bound: it adds only the listings whose size is known.",
-  "Grounds are outlines from OpenStreetMap that the register matched to a listing by its own rules; they are not a cadastral boundary. What is mapped inside an outline is what the map holds: what the map does not hold is not proof that it is not there. A circle of the stated size is not the park's shape.",
+  "Grounds are outlines from OpenStreetMap that the register matched to a listing by its own rules; they are not a cadastral boundary. What is mapped inside an outline is what the map holds, and what a park of Bangkok's main and secondary list has is what the city's own page names: what neither says is not proof that it is not there. A circle of the stated size is not the park's shape.",
   "The parks on the map that the register does not list have not been checked for public use: they are drawn apart and never added to a count or a size of the register.",
   "Park area per registered person is an inference from the sizes that are known and the civil register's residents of the area: a lower bound, never compared with a standard.",
   "Presence of a listing is not use, demand or the condition of a park; the page gives no grade and no order of merit."

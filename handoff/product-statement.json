@@ -2,7 +2,7 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.2.4",
+ "productVersion": "0.3.0",
  "updatedOn": "2026-12-25",
  "documentType": "product-statement",
  "dataset_id": "research.TH.park",
@@ -139,7 +139,7 @@
    "title": "CityMETER Park Thailand — Research Master",
    "tab": "02_PARKS",
    "rows": 2722,
-   "exportSha256": "90dbe764336af20beeca8bc5a5a9b9a3c45f9fc2f2d0664450a8f867357e0331",
+   "exportSha256": "2d8e29bd7122a2016c05b4124c40959a331f4222dc7b04ebe45d6c3e88ca3a58",
    "exportedOn": "2026-12-25",
    "checkedOn": "2026-12-25"
   },

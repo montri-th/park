@@ -32,6 +32,7 @@
  */
 import {seriesOf} from './cues.js';
 import {knownSqm, sizeClassId} from './size.js';
+import {hasThing} from './offer.js';
 
 /** The status filter (“สถานะ”): every listing, the ones that pass the count rule, the ones that do not yet. */
 export const COHORTS = Object.freeze({
@@ -177,6 +178,14 @@ export function decodeDataset(json, index) {
     const stated = statedOf.map(x => ({id: x.id, value: x.values?.[G[x.id]?.[j]] || null})).filter(x => x.value);
     return {cls, usable: true, osm: G.osm[j], sqm: G.m2[j], inside, hours: G.hours?.[j] || '', stated};
   };
+  // What Bangkok's own page states about a park of its list, by position in the file (json.official); null for every other listing.
+  const O = json.official || {}, OM = M.official || {}, officialAt = new Map((O.row || []).map((at, j) => [at, j]));
+  const officialOf = i => {
+    const j = officialAt.get(i);
+    if (j === undefined) return null;
+    const has = (O.has[j] || []).map((k, x) => ({...OM.things?.[k], detail: O.detail?.[j]?.[x] || null})).filter(x => x.id);
+    return {has, hours: O.hours[j]?.[0] || '', everyDay: Boolean(O.hours[j]?.[1]), fee: OM.fees?.[O.fee[j]] || null, opened: O.opened[j] || '', url: (json.urls || [])[O.url[j]] || ''};
+  };
   const urls = json.urls || [], districts = json.districts || [], districtsEn = json.districtsEn || [], agencies = json.agencies || [], parents = json.parents || [];
   const rows = [], byIndex = new Map();
   let dropped = 0;
@@ -208,7 +217,7 @@ export function decodeDataset(json, index) {
       // The size an official source states (square metres) with its basis; null when the register holds none.
       officialSqm: Number.isFinite(c.size?.[i]) ? c.size[i] : null, sizeBasis: bases[c.sizeBasis?.[i]] || null,
       programme: programmes[c.prog?.[i]] || null, programmeStatus: programmeStatuses[c.progStatus?.[i]] || null,
-      grounds: groundsOf(i),
+      grounds: groundsOf(i), official: officialOf(i),
       opened: c.opened[i] || '',
       // The day the register last checked this row's evidence (it checks in rounds; every row keeps its own day).
       checkedOn: M.checkedDays?.[c.checked?.[i]]?.day || M.checkedOn || '',
@@ -230,18 +239,16 @@ export function decodeDataset(json, index) {
   // The listing a part or a second listing belongs to, by the master's own record id (never by a name).
   for (const row of rows) { const j = c.related?.[row.index]; if (j >= 0) row.related = byIndex.get(j) || null; }
   return {meta: M, rows, groups, reasons, access, operating, roles, dropped, sizeClasses, things,
-    // the things a reader can ask for with the filter “ตามแผนที่” (scripts/dataset.json grounds.filters)
-    thingFilters: (GM.filters || []).map(id => things.find(x => x.id === id)).filter(Boolean)};
+    // the things a reader can ask for with the filter “มีในสวน”: by the map or by the city's page (scripts/dataset.json official.filters)
+    thingFilters: (OM.filters || GM.filters || []).map(id => things.find(x => x.id === id) || (OM.things || []).find(x => x.id === id)).filter(Boolean)};
 }
 
-/** Does the map hold this thing inside the listing's grounds? Only a listing with grounds the register marks for use can say yes. */
-export const hasMapped = (r, thing) => Boolean(r?.grounds?.usable && r.grounds.inside.some(x => x.id === thing));
 
 /**
  * Shared filter used by map, counters, charts, panel and table.
  * f = {search, cohort, group, reason, province, size, has}. The default status is every listing; an unknown status
  * reads as the default. `reason` is the first reason a listing waits for (so the filter and the reason bars count the
- * same rows). `size` is a size class of the page or 'unknown'; `has` a thing the map holds inside the grounds. Neither
+ * same rows). `size` is a size class of the page or 'unknown'; `has` a thing the map holds inside the grounds or the city's page names. Neither
  * can say “no”: a listing they leave out is one whose fact is not known, and the page says how many those are
  * (unknownUnder).
  */
@@ -255,21 +262,20 @@ export function filterRows(rows, f = {}) {
     if (f.reason && r.review?.id !== f.reason) return false;
     if (f.province && r.province !== f.province) return false;
     if (f.size && r.sizeClass !== f.size) return false;
-    if (f.has && !hasMapped(r, f.has)) return false;
+    if (f.has && !hasThing(r, f.has)) return false;
     return terms.every(t => r.haystack.includes(t));
   });
 }
 
 /**
- * What the filters “ขนาด” and “ตามแผนที่” leave out because it is not known: {size, has} — the listings under every
- * other filter whose size is not known (when a size class is asked for), and the ones the map says nothing of (when a
- * mapped thing is asked for: no grounds yet, or grounds without that thing — what the map does not hold is not proof
- * that it is not there). 0 when the filter is off.
+ * What the filters “ขนาด” and “มีในสวน” leave out because it is not known: {size, has} — the listings under every
+ * other filter whose size is not known (when a size class is asked for), and the ones neither source says it of (when a
+ * thing is asked for: what the map does not hold and the city's page does not name is not proof that it is not there). 0 when the filter is off.
  */
 export function unknownUnder(rows, f = {}) {
   const base = filterRows(rows, {...f, size: '', has: ''});
-  const size = f.size && f.size !== 'unknown' ? base.filter(r => r.sizeClass === 'unknown' && (!f.has || hasMapped(r, f.has))).length : 0;
-  const has = f.has ? base.filter(r => !hasMapped(r, f.has) && (!f.size || r.sizeClass === f.size)).length : 0;
+  const size = f.size && f.size !== 'unknown' ? base.filter(r => r.sizeClass === 'unknown' && (!f.has || hasThing(r, f.has))).length : 0;
+  const has = f.has ? base.filter(r => !hasThing(r, f.has) && (!f.size || r.sizeClass === f.size)).length : 0;
   return {size, has};
 }
 
