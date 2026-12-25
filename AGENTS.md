@@ -10,6 +10,8 @@ Release 0.2.0 (2026-12-25), at the owner's request: a park is tied to its own gr
 
 Release 0.2.1 (2026-12-25): citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living.
 
+Release 0.2.2 (2026-12-25): citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living.
+
 This repository is the “living places” kind of the CityMETER demo family: the code of CityMETER · Hospital 0.7.1 (montri-th/hospital @ 54d5cb2) carried to parks with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`, version 1.1.2): the same layout, camera, panels, map code and family rules. Read the AGENTS.md of Hospital for the history behind each family rule. What belongs to this dataset is in `scripts/dataset.json`, `scripts/build-data.py`, `data/`, `js/model.js`, `js/size.js`, `js/grounds.js`, `js/grounds-layers.js`, `js/levels.js`, `js/level-panel.js`, `js/facts-panel.js`, `js/profile-model.js`, `js/panel.js`, `js/lang-en.js`, `js/trend-view.js` and the documents.
 
 ## What the page shows (read this before changing the first screen)
@@ -80,3 +82,4 @@ This repository is the “living places” kind of the CityMETER demo family: th
 - A merge into `main` publishes: it needs the owner's approval each time.
 - Since release 0.1.1 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.
 - Since release 0.2.1 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
+- Since release 0.2.2 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.

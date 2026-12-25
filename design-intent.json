@@ -1,6 +1,6 @@
 {
  "artifact": "CityMETER Park — 3D-first map of the listings in the CityMETER park research register across Thailand, by province, district and subdistrict: every listing with its grounds on the map (its OpenStreetMap outline, or a circle of the size its source states), its size, what the map holds in it, its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source (the code of CityMETER Hospital 0.7.1)",
- "productVersion": "0.2.1",
+ "productVersion": "0.2.2",
  "updatedOn": "2026-12-25",
  "ldsVersion": "0.9.7",
  "release": "v0.9.7-owner.1",
