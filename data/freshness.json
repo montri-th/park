@@ -1,0 +1,11 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "park",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "park-register", "th": "สวนสาธารณะ · ทะเบียนวิจัย CityMETER", "en": "Public parks · CityMETER research register", "cycle": "round", "newest": "2026-12-25", "readOn": "2026-12-25", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/parks.json#meta.checkedOn", "readOn": "data/parks.json#meta.master.exportedOn", "cycle": "DATA_METHOD.md: “esearch master”"}},
+  {"id": "older-points", "th": "พิกัดสวนตามบัญชีเดิม ยังไม่ยืนยันตำแหน่ง", "en": "Park positions of an older list, not verified", "cycle": "unknown", "newest": "2023-07-10", "readOn": null, "lateAfterDays": null, "lane": "B", "uses": ["map"], "from": {"newest": "data/parks.json#meta.points.source.snapshot"}},
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population-age-0-14"], "of": {"demo": "administrativearea", "source": "civil-register"}}
+ ],
+ "noFigures": {"data/provinces.geojson": "outlines and names of areas and lines"}
+}

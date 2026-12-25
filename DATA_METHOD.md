@@ -1,6 +1,6 @@
 # CityMETER · Park — data and method
 
-How `data/parks.json` and `data/grounds/` are built, what one row and one figure mean, and what the demo never claims. Every number below is a snapshot of release 0.3.0 (data built from the research master as exported on 2026-12-25; the master checked 2,141 of its records on 2026-11-13 and 581 on 2026-12-25; OpenStreetMap as of 2026-12-24); the page computes everything from the data at run time, so these are fixtures, not constants.
+How `data/parks.json` and `data/grounds/` are built, what one row and one figure mean, and what the demo never claims. Every number below is a snapshot of release 0.3.1 (data built from the research master as exported on 2026-12-25; the master checked 2,141 of its records on 2026-11-13 and 581 on 2026-12-25; OpenStreetMap as of 2026-12-24); the page computes everything from the data at run time, so these are fixtures, not constants.
 
 ## วิธีนับ — อ่านตัวเลขในหน้าอย่างไร
 
