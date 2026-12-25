@@ -1,6 +1,6 @@
 {
  "artifact": "CityMETER Park — 3D-first, province-first map of the listings in the CityMETER park research register across Thailand: every listing with its status (passes the register's count rule, or waits for a check with the reason), its type, its point and its source (the code of CityMETER Hospital 0.7.1)",
- "productVersion": "0.1.1",
+ "productVersion": "0.1.2",
  "updatedOn": "2026-12-25",
  "ldsVersion": "0.9.7",
  "release": "v0.9.7-owner.1",
@@ -21,7 +21,7 @@
   "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens",
   "analytical": "js/scales.js — LDS 0.9.7 count family (scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980); the exact 41-sample LUT; identical HEX on both themes; all 41 samples by rank among the measured nonzero provinces being read; legend with every sample; a province whose listings are all outside the area totals is measured_zero (outlined), a province without a listing under the filters is no_data (hatched)",
   "categorical": "js/cues.js with scripts/dataset.json groups[].series — public_park 1 circle, campus 2 square, botanical 3 triangle, learning_forest 4 diamond, other_setting 7 hexagon, unresolved 9 dash; never colour alone; no star",
-  "status": "no status colour: a listing's status is said in words (ผ่านเกณฑ์นับ 31 · รอตรวจ with the reason 2,181 · ไม่นับเพิ่ม 15) and is a filter; the map symbol carries the type (shape + series colour) and the kind of point (filled = reference point, open = position not verified)",
+  "status": "no status colour: a listing's status is said in words (ผ่านเกณฑ์นับ 81 · รอตรวจ with the reason 2,131 · ไม่นับเพิ่ม 15) and is a filter; the map symbol carries the type (shape + series colour) and the kind of point (filled = reference point, open = position not verified)",
   "positionNotVerified": "the open (hollow) variant of the same series symbol — the family's cue for a value that is not established; no new colour and no opacity on a data colour; labelled “ตำแหน่งยังไม่ยืนยัน / Position not verified” in the legend key, the pin's accessible name, the hover card, the list and the detail",
   "parity": "scripts/check-lds-parity.mjs — 115 checks against the approved LDS file (the file itself is not distributed)",
   "notDistributed": "full LDS library, other analytical families, Location Intelligence profile scales"
@@ -46,7 +46,7 @@
   "smallest text 12 px; touch targets at least 44 px"
  ],
  "validation": {
-  "status": "release 0.1.1 verification recorded in handoff/VERIFICATION.md",
+  "status": "release 0.1.2 verification recorded in handoff/VERIFICATION.md",
   "renderedHarness": "Playwright + MapLibre 5.6.2 from the npm package; the basemap's tile host is not reachable from the build machine (no basemap or buildings there); 1440 × 900 and 393 × 740, Thai and English, light and dark",
   "scope": "Applied LDS values, fonts and actual rendered interfaces. No blanket LDS, CVD, native-device or market-completeness claim."
  },

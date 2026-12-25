@@ -1,22 +1,22 @@
 {
  "schema": "citymeter-park-build/2",
- "readOn": "2026-12-24",
- "masterExportSha256": "0717a8916b360714c8460556fa8dfa3d15f58cb43b9b1be83b5c2768c1debb84",
+ "readOn": "2026-12-25",
+ "masterExportSha256": "890ba6b6b708baf3f03ad39d449dc2411181fb072df55e7bcc3437d042d68aee",
  "masterTitle": "CityMETER Park Thailand — Research Master",
  "tabs": {
   "02_PARKS": 2227,
-  "MCP_COUNT_VIEW": 31,
-  "MCP_DECISIONS": 2196,
+  "MCP_COUNT_VIEW": 81,
+  "MCP_DECISIONS": 2146,
   "24_REVIEW_315": 315,
-  "GEOCODE_LOG": 13
+  "GEOCODE_LOG": 58
  },
  "framesSha256": "9f5b57efb0219b7bfe8428f4e32db414e4d2977538010b06e223bd05e6a8ce62",
  "counts": {
   "rows": 2227,
   "shownByDefault": 2227,
   "withoutProvince": 0,
-  "counted": 31,
-  "review": 2196,
+  "counted": 81,
+  "review": 2146,
   "inAreaTotals": 2107,
   "notInAreaTotals": 120,
   "byRole": {
@@ -31,7 +31,7 @@
    "parentNamedInWords": 9
   },
   "reviewByReason": {
-   "access": 1908,
+   "access": 1858,
    "category": 126,
    "component": 107,
    "identity": 25,
@@ -43,7 +43,7 @@
    "duplicate": 1
   },
   "reviewByAnyReason": {
-   "access": 2174,
+   "access": 2124,
    "historical": 2035,
    "category": 126,
    "component": 116,
@@ -64,30 +64,33 @@
     "unresolved": 144
    },
    "counted": {
-    "public_park": 7,
+    "public_park": 54,
+    "botanical": 4,
     "campus": 15,
-    "botanical": 1,
     "unresolved": 6,
     "other_setting": 2
    },
    "review": {
-    "public_park": 2028,
+    "public_park": 1981,
     "other_setting": 7,
-    "botanical": 18,
     "learning_forest": 4,
     "unresolved": 138,
-    "campus": 1
+    "campus": 1,
+    "botanical": 15
    }
   },
   "provinces": {
    "all": 77,
    "inAreaTotals": 77,
-   "counted": 9,
+   "counted": 12,
    "review": 77,
    "countedByProvince": {
-    "BKK": 22,
+    "BKK": 69,
     "NWT": 2,
     "CBI": 1,
+    "CMI": 1,
+    "KKN": 1,
+    "NPT": 1,
     "PBI": 1,
     "PNB": 1,
     "SPK": 1,
@@ -255,12 +258,12 @@
    }
   },
   "placed": {
-   "all": 1309,
-   "none": 918,
+   "all": 1354,
+   "none": 873,
    "reference": {
-    "n": 12,
-    "counted": 5,
-    "review": 7
+    "n": 57,
+    "counted": 57,
+    "review": 0
    },
    "source": {
     "n": 1297,
@@ -422,9 +425,7 @@
     }
    ],
    "outsideThailand": [],
-   "heldByMaster": [
-    "PRK-DLA-12103"
-   ],
+   "heldByMaster": [],
    "notDecimalDegrees": [
     "PRK-DLA-29713",
     "PRK-DLA-23243",
@@ -447,7 +448,7 @@
     "PRK-DLA-05506",
     "PRK-DLA-05520"
    ],
-   "notCollected": 890
+   "notCollected": 846
   },
   "namesNormalised": 39,
   "linksDropped": 0,

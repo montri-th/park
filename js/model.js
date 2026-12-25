@@ -155,7 +155,7 @@ export function decodeDataset(json, index) {
   const operating = (M.operating || []).map((x, i) => ({...x, index: i}));
   const roles = (M.roles || [{id: 'main', total: true, settled: false, th: '', en: ''}]).map((x, i) => ({...x, index: i}));
   const kinds = ['', ...(M.pointKinds || []).map(k => k.id)];
-  const urls = json.urls || [], districts = json.districts || [], agencies = json.agencies || [], parents = json.parents || [];
+  const urls = json.urls || [], districts = json.districts || [], districtsEn = json.districtsEn || [], agencies = json.agencies || [], parents = json.parents || [];
   const rows = [], byIndex = new Map();
   let dropped = 0;
   for (let i = 0; i < n; i++) {
@@ -176,12 +176,16 @@ export function decodeDataset(json, index) {
       related: null, parentName: c.parentName?.[i] >= 0 ? parents[c.parentName[i]] || '' : '',
       access: access[c.access[i]] || null, operating: operating[c.operating[i]] || null,
       province, area: province,
-      district: c.district[i] >= 0 ? districts[c.district[i]] || '' : '',
+      district: c.district[i] >= 0 ? districts[c.district[i]] || '' : '', districtEn: c.district[i] >= 0 ? districtsEn[c.district[i]] || '' : '',
       agency: c.agency[i] >= 0 ? agencies[c.agency[i]] || '' : '',
       longitude: placed ? lon : null, latitude: placed ? lat : null,
       point: placed ? kinds[c.pt?.[i]] || '' : '',
       pointRef: c.ptRef[i] >= 0 ? urls[c.ptRef[i]] || '' : '',
+      // The day this listing's reference point was read (the register adds points in rounds).
+      pointReadOn: M.points?.reference?.readDays?.[c.ptRead?.[i]]?.day || '',
       opened: c.opened[i] || '',
+      // The day the register last checked this row's evidence (it checks in rounds; every row keeps its own day).
+      checkedOn: M.checkedDays?.[c.checked?.[i]]?.day || M.checkedOn || '',
       sources: (c.src[i] || []).map(j => urls[j]).filter(Boolean),
       // The sites of the source links that are not published because the link's own text carries a contact detail
       // (scripts/build-data.py `link_contact`): the page names the site and says why.
@@ -189,7 +193,7 @@ export function decodeDataset(json, index) {
     };
     byIndex.set(i, row);
     const a = index.byId.get(province);
-    row.haystack = lower([row.name, row.nameEn, row.id, a?.name, a?.nameEn, row.district, row.agency, group.th, group.short, group.en].filter(Boolean).join(' '));
+    row.haystack = lower([row.name, row.nameEn, row.id, a?.name, a?.nameEn, row.district, row.districtEn, row.agency, group.th, group.short, group.en].filter(Boolean).join(' '));
     rows.push(row);
   }
   // The listing a part or a second listing belongs to, by the master's own record id (never by a name).

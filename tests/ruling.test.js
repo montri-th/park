@@ -74,13 +74,13 @@ test('2 · the headline gives the register’s two numbers side by side, and not
   const h2 = view.match(/<h2 class="aha-pair">([\s\S]*?)<\/h2>/)[1];
   assert.equal(text(h2).trim(), `${raw.meta.records.toLocaleString('en-US')} รายการในทะเบียนวิจัย ${raw.meta.counted} ผ่านเกณฑ์นับ`);
   assert.equal(text(headlinePair({listed: 5, counted: 1})).trim(), '5 รายการในทะเบียนวิจัย 1 ผ่านเกณฑ์นับ');
-  assert.ok(text(view).includes(`อีก ${raw.meta.review.toLocaleString('en-US')} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,908 รายการ`), text(view).slice(0, 300));
+  assert.ok(text(view).includes(`อีก ${raw.meta.review.toLocaleString('en-US')} รายการ ยังไม่ผ่านเกณฑ์นับ · มากที่สุด ยังไม่มีหลักฐานว่าเปิดให้สาธารณะใช้ 1,858 รายการ`), text(view).slice(0, 300));
   // Under a status or a reason the headline keeps both numbers of the register.
   for (const f of [{cohort: 'counted'}, {cohort: 'review'}, {reason: 'access'}]) {
     const scope = filterRows(data.rows, f);
     const narrowed = renderOverview({insight: summarizeAreaInsight(scope, index), summary: summarize(scope), overview: buildOverview(scope, index, {groups: data.groups, reasons: data.reasons}),
       focusMode: 'none', register: {listed: s.listed, counted: s.counted, review: s.review}, ctx: {...ctx, unit: unitWords(f.cohort || 'all'), reason: data.reasons.find(x => x.id === f.reason) || null}});
-    assert.ok(text(narrowed).includes('2,227 รายการในทะเบียนวิจัย 31 ผ่านเกณฑ์นับ'), JSON.stringify(f));
+    assert.ok(text(narrowed).includes('2,227 รายการในทะเบียนวิจัย 81 ผ่านเกณฑ์นับ'), JSON.stringify(f));
     assert.ok(text(narrowed).includes('กำลังดู'), JSON.stringify(f));
   }
   // The phone's first screen is the map and its dock: the dock's line carries the pair and how many do not pass yet.
@@ -199,7 +199,7 @@ test('4 · a point the register has not selected carries the “position not ver
 test('4 · a point outside its listing’s province, a point the register holds and a value that is not a coordinate are never drawn', () => {
   const {data, report} = load();
   const left = report.checks.pointsLeftOut, byId = new Map(data.rows.map(r => [r.id, r]));
-  assert.ok(left.outsideProvince.length > 0 && left.heldByMaster.length > 0);
+  assert.ok(left.outsideProvince.length > 0 && left.notDecimalDegrees.length > 0 && Array.isArray(left.heldByMaster));
   for (const id of [...left.outsideProvince.map(x => x.id), ...left.heldByMaster, ...left.notDecimalDegrees, ...left.invalidPerMaster, ...left.incompletePair, ...left.outsideThailand]) {
     assert.equal(hasPoint(byId.get(id)), false, id);
     assert.equal(byId.get(id).point, '', id);

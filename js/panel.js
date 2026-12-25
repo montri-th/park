@@ -59,6 +59,12 @@ export function thaiDate(iso) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y + 543}`;
 }
+/** “13 พ.ย. – 25 ธ.ค. 2569”: the days between which the register checked its rows; one day when they are the same. */
+export function thaiDateRange(from, to) {
+  const a = thaiDate(from), b = thaiDate(to);
+  if (!a || !b || a === b) return b || a;
+  return String(from).slice(0, 4) === String(to).slice(0, 4) ? `${a.replace(/ \d{4}$/, '')} – ${b}` : `${a} – ${b}`;
+}
 /** "เปิดให้ใช้ 3 ก.ย. 2568" · "เปิดให้ใช้ปี 2523" — the first public opening at the precision the source gives. */
 export const openedText = value => (/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? `เปิดให้ใช้ ${thaiDate(value)}` : /^\d{4}$/.test(value || '') ? `เปิดให้ใช้ปี ${Number(value) + 543}` : '');
 
@@ -73,8 +79,9 @@ export const heading = (kind, text, id = '') => `<h3${id ? ` id="${esc(id)}"` : 
 const provinceName = code => provinceByCode(code)?.th || code || '';
 /** "กรุงเทพมหานคร" / "จังหวัดเชียงใหม่". */
 const placeName = a => (a ? `${areaWord(a.id)}${a.name}` : '');
-/** The district the source declares, with its word: "เขตจตุจักร" / "อำเภอเมืองนครราชสีมา" ('' when the source gives none). */
-export const districtText = r => (r?.district ? `${r.province === 'BKK' ? 'เขต' : 'อำเภอ'}${r.district}` : '');
+/** The district the source declares, with its word: "เขตจตุจักร" / "อำเภอเมืองนครราชสีมา", on the English page its
+ *  English name ("Chatuchak"); '' when the source gives none. */
+export const districtText = r => (LANG === 'en' && r?.districtEn ? r.districtEn : r?.district ? `${r.province === 'BKK' ? 'เขต' : 'อำเภอ'}${r.district}` : '');
 const valueText = (v, unit) => nw(`<strong class="data-number">${num(v)}</strong> ${esc(unit.one)}`);
 const UNIT = 'รายการ';
 
@@ -105,18 +112,18 @@ export const statusLine = r => statusParts(r).join(' · ');
 /**
  * The provenance line every view that shows numbers ends with: dataset · source · date · boundary (each part in
  * `data-prov`, its word for screen readers), then the method link. The point sources and the trend files' source join
- * the source part when the view shows them; the date part says when the register checked its evidence and when its
- * export was read.
+ * the source part when the view shows them; the date part says when the register checked its evidence (`checked`: the
+ * day of the one listing on view; otherwise the first and the last day of its rounds) and when its export was read.
  */
-export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = ''} = {}) {
+export function provenance(ctx = {}, boundary = '', {points = false, unverified = false, trend = '', checked = '', pointRead = ''} = {}) {
   const meta = ctx.meta || {};
   const sources = ['ทะเบียนวิจัย CityMETER Park', 'data.go.th · กทม. · หน่วยงานที่ดูแลสวน',
-    points ? `จุดอ้างอิง OpenStreetMap ${thaiDate(meta.points?.reference?.readOn || '')}`.trim() : '',
+    points ? `จุดอ้างอิง OpenStreetMap ${pointRead ? thaiDate(pointRead) : thaiDateRange(meta.points?.reference?.readFrom || '', meta.points?.reference?.readOn || '')}`.trim() : '',
     unverified ? `พิกัดตามแหล่ง ${thaiDate(meta.points?.source?.snapshot || '')}`.trim() : '',
     // Children aged 0–14 in the area: Administrative Area's files name their source and the day they were read.
     trend].filter(Boolean);
   const read = meta.master?.exportedOn ? `<span class="prov-read"> · อ่านทะเบียน ${esc(thaiDate(meta.master.exportedOn))}</span>` : '';
-  return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER Park</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date"><span class="prov-keep">${pic('date')}<span class="sr-only">ตรวจ </span>${esc(thaiDate(meta.checkedOn || ''))}</span>${read}</span><span class="prov-part" data-prov="boundary"><span class="prov-keep">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span></span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
+  return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER Park</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date"><span class="prov-keep">${pic('date')}<span class="sr-only">ตรวจ </span>${esc(checked ? thaiDate(checked) : thaiDateRange(meta.checkedFrom || meta.checkedOn || '', meta.checkedOn || ''))}</span>${read}</span><span class="prov-part" data-prov="boundary"><span class="prov-keep">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span></span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
 }
 
 /**
@@ -381,7 +388,7 @@ export function renderPark(d, ctx = {}) {
       : `<span class="fact-chip is-quiet">${esc(pointWord(r))}</span>`;
   const credit = meta.points?.reference?.credit || null;
   const point = verified
-    ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">จุดอ้างอิงในพื้นที่สวน${r.pointRef ? ` · ${link(r.pointRef, 'OpenStreetMap')}` : ' · OpenStreetMap'}${credit?.url ? ` · ${link(credit.url, credit.text)}` : ''}${meta.points?.reference?.readOn ? ` · ${nw(esc(thaiDate(meta.points.reference.readOn)))}` : ''}</span>`
+    ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">จุดอ้างอิงในพื้นที่สวน${r.pointRef ? ` · ${link(r.pointRef, 'OpenStreetMap')}` : ' · OpenStreetMap'}${credit?.url ? ` · ${link(credit.url, credit.text)}` : ''}${r.pointReadOn ? ` · ${nw(esc(thaiDate(r.pointReadOn)))}` : ''}</span>`
     : placed ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">${esc(POINT_WORDS.source)} · พิกัดตามที่แหล่งระบุ · ${meta.points?.source?.snapshot ? `${nw(`ข้อมูลแหล่ง ${esc(thaiDate(meta.points.source.snapshot))}`)} · ` : ''}ทะเบียนวิจัยยังไม่ได้ตรวจ</span>`
       : '<span>ไม่มีหมุด · อยู่ในจังหวัดตามที่แหล่งระบุ</span>';
   const sources = [r.sources.map(u => link(u, hostOf(u))).filter(Boolean).join(' · '), withheldSites(r.sourceSites)].filter(Boolean).join('<br>');
@@ -409,13 +416,13 @@ export function renderPark(d, ctx = {}) {
           <dt>เกณฑ์นับ</dt><dd>${esc(status.word)}${status.id === 'pass' ? '' : `<br>${r.reasons.map(x => esc(x.th)).join('<br>')}`}</dd>
           <dt>ยอดพื้นที่</dt><dd>${r.total ? 'รวมในยอดของจังหวัด' : `${esc(STATUS.outOfTotals)} · ${esc(tied || r.role.th)}`}</dd>
           <dt>พิกัด</dt><dd>${point}</dd>
-          <dt>ตรวจเมื่อ</dt><dd>${nw(esc(thaiDate(meta.checkedOn || '')))}</dd>
+          <dt>ตรวจเมื่อ</dt><dd>${nw(esc(thaiDate(r.checkedOn)))}</dd>
         </dl>
         <p class="links">${link(productionLink({province: r.province}), 'ดูจังหวัดนี้ใน CityMETER')}</p>
       </details>
     </section>
     ${parts}
-    ${provenance(ctx, place, {points: verified, unverified: placed && !verified})}`;
+    ${provenance(ctx, place, {points: verified, unverified: placed && !verified, checked: r.checkedOn, pointRead: r.pointReadOn})}`;
 }
 
 /* ---------- Active filter chips ---------- */

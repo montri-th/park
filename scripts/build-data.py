@@ -2,7 +2,7 @@
 """CityMETER · Park — the demo's data, built from the research master and the family's province frames.
 
     python3 -I scripts/build-data.py --master <xlsx export of the research master> \
-        --frames <montri-th/commercialdistrict checkout>/data/provinces.geojson --read-on YYYY-MM-DD \
+        --frames <montri-th/commercialdistrict checkout>/data/provinces.geojson --areas <family>/data/area-index.json --read-on YYYY-MM-DD \
         [--master-sha256 <SHA-256 of the receipt>] [--out data] [--check]
 
 The master (CityMETER Park Thailand — Research Master, registry research.TH.park) stays outside the repository: only the
@@ -330,7 +330,10 @@ def build(a):
         sys.exit('scripts/dataset.json: point.kinds must name the selected kind, then the unverified kind')
     accepted_operating = set(rule['all']['operating_status'])
     known_status = set(pt['accepted'][pt['status']]) | set(un['when'][pt['status']]) | set(pt['none'])
-    held_points = {text(r.get(un['heldBy']['id'])) for r in point_log if text(r.get(un['heldBy']['column'])) in un['heldBy']['values']}
+    # The point log is a ledger, one row per decision: a listing's newest row counts (a source point held in one round
+    # may give way to a reference point in a later one).
+    newest_log = {text(r.get(un['heldBy']['id'])): text(r.get(un['heldBy']['column'])) for r in point_log}
+    held_points = {rid for rid, state in newest_log.items() if state in un['heldBy']['values']}
     related_by_review = {text(r.get(at['related']['reviewId'])): text(r.get(at['related']['reviewColumn'])) for r in review_rows if text(r.get(at['related']['reviewColumn']))}
 
     def group_of(r):
@@ -372,7 +375,7 @@ def build(a):
         return lookup[value]
 
     cols = {k: [] for k in ['key', 'name', 'nameEn', 'province', 'district', 'agency', 'group', 'cohort', 'review', 'reasons', 'role', 'related',
-                             'parentName', 'access', 'operating', 'lat', 'lon', 'pt', 'ptRef', 'opened', 'src']}
+                             'parentName', 'access', 'operating', 'lat', 'lon', 'pt', 'ptRef', 'ptRead', 'opened', 'checked', 'src']}
     report = Counter()
     review_primary, review_any = Counter(), Counter()
     group_counts = {'all': Counter(), 'counted': Counter(), 'review': Counter()}
@@ -381,7 +384,11 @@ def build(a):
     points = {k: Counter() for k in kind_ids}
     near_border, renamed = [], 0
     left_out = {'outsideProvince': [], 'outsideThailand': [], 'heldByMaster': [], 'notDecimalDegrees': [], 'invalidPerMaster': [], 'incompletePair': [], 'notCollected': 0}
-    checked_on, point_days, snapshot_days, kinds_differ = Counter(), Counter(), Counter(), []
+    # The day the register last checked each row's evidence (a row keeps its own day; the page shows it).
+    checked_on, point_days, snapshot_days, kinds_differ = Counter(day(r.get('checked_on')) for r in parks), Counter(), Counter(), []
+    if '' in checked_on:
+        sys.exit(f'{checked_on[""]} records carry no day of the check')
+    checked_days = sorted(checked_on)
     decision_words = {'public_access_not_evidenced': 'access', 'historical_or_project_operation_hold': 'historical',
                       'native_eligibility_category_access_review': 'category', 'native_eligibility_held_component_or_project': 'component',
                       'native_eligibility_component_non_additive': 'component', 'native_eligibility_identity_review': 'identity',
@@ -460,6 +467,7 @@ def build(a):
         # ---- the point: the one the master selected, else the coordinate the source gives (position not verified) ----
         lat = lon = None
         ref = -1
+        read = ''
         kind = 0
         status = text(r.get(pt['status']))
         if status not in known_status:
@@ -479,7 +487,10 @@ def build(a):
             lat, lon = round(y, 7), round(x, 7)
             refs = [u for u in public_urls(r.get(pt['columns']['ref']))[0] if re.match(rf"^https://{re.escape(pt['refHost'])}/", u)]
             ref = index(refs[0], urls, url_ix) if refs else -1
-            point_days[day(r.get(pt['columns']['readOn']))] += 1
+            read = day(r.get(pt['columns']['readOn']))
+            if not read:
+                sys.exit(f'{rid}: an accepted point without the day it was read')
+            point_days[read] += 1
         elif selected != (None, None):
             sys.exit(f'{rid}: selected coordinates under the status {status!r}, which the builder does not accept')
         elif holds_all(r, un['when']):
@@ -531,7 +542,6 @@ def build(a):
             links_withheld[why].append(rid)
         if withheld:
             source_sites[rid] = [site for site, _ in withheld]
-        checked_on[day(r.get('checked_on'))] += 1
 
         cols['key'].append(rid)
         cols['name'].append(name)
@@ -552,11 +562,14 @@ def build(a):
         cols['lon'].append(lon)
         cols['pt'].append(kind)
         cols['ptRef'].append(ref)
+        cols['ptRead'].append(read)
         cols['opened'].append(opened)
+        cols['checked'].append(checked_days.index(day(r.get('checked_on'))))
         cols['src'].append([index(u, urls, url_ix) for u in links])
 
-    if len(checked_on) != 1 or '' in checked_on:
-        sys.exit(f'The records were not all checked on one day: {dict(checked_on)}')
+    # Reference points are read in rounds too: a listing keeps the day of its own point.
+    read_days = sorted(point_days)
+    cols['ptRead'] = [read_days.index(d) if d else -1 for d in cols['ptRead']]
     if snapshot_days and (len(snapshot_days) != 1 or '' in snapshot_days):
         sys.exit(f'The source coordinates do not carry one snapshot day: {dict(snapshot_days)}')
     if set(left_out['heldByMaster']) != held_points:
@@ -583,7 +596,9 @@ def build(a):
         'dataset': cfg['datasetName'], 'datasetTh': cfg['nameTh'], 'registryId': cfg['registryId'], 'registryRole': f"{cfg['registryGroup']} · TH",
         'productId': cfg['productId'], 'datasetKey': cfg['datasetKey'],
         'master': {'title': cfg['masterTitle'], 'tab': tabs['parks'], 'rows': n, 'exportSha256': master_sha, 'exportedOn': a.read_on},
-        'checkedOn': next(iter(checked_on)), 'defaultView': cfg['defaultView'],
+        # The register checks its rows in rounds: the first and the last day, and how many rows carry each day.
+        'checkedOn': checked_days[-1], 'checkedFrom': checked_days[0], 'checkedDays': [{'day': d, 'rows': checked_on[d]} for d in checked_days],
+        'defaultView': cfg['defaultView'],
         'records': n, 'counted': counted_n, 'review': n - counted_n, 'inTotals': in_totals, 'notInTotals': n - in_totals,
         'countRule': {'th': cfg['countRuleTh'], 'en': cfg['countRuleEn'], 'unit': policy.get('count_unit', ''), 'master': policy.get('count_eligibility', '')},
         'provinces': {'frames': len(provinces), 'all': len(province_counts['all']), 'totals': len(province_counts['totals']),
@@ -591,7 +606,8 @@ def build(a):
         'points': {
             'placed': sum(placed.values()), 'none': n - sum(placed.values()),
             pt['kind']: {'n': placed[pt['kind']], 'counted': points[pt['kind']]['counted'], 'review': points[pt['kind']]['review'],
-                         'readOn': max(point_days) if point_days else '', 'source': 'OpenStreetMap', 'credit': pt['credit']},
+                         'readFrom': read_days[0] if read_days else '', 'readOn': read_days[-1] if read_days else '',
+                         'readDays': [{'day': d, 'rows': point_days[d]} for d in read_days], 'source': 'OpenStreetMap', 'credit': pt['credit']},
             un['kind']: {'n': placed[un['kind']], 'counted': points[un['kind']]['counted'], 'review': points[un['kind']]['review'],
                          'snapshot': next(iter(snapshot_days), '')},
         },
@@ -603,8 +619,20 @@ def build(a):
         'limitations': cfg['limitations'],
         'excludedFields': sorted(set(head) - set(cfg['published'])),
     }
+    # The English name of a district label: the family's name of the district of that exact name in the listing's
+    # province ("a/b" part by part). A label without one keeps its Thai words on the English page.
+    ai = json.load(open(a.areas, encoding='utf-8'))['areas']
+    en_of = {(p, th): en for p, th, en in zip(ai['province'], ai['name'], ai['nameEn']) if en}
+    seen_en = [set() for _ in districts]
+    for p, d in zip(cols['province'], cols['district']):
+        if d >= 0:
+            parts = [en_of.get((provinces[p]['id'], x.strip()), '') for x in districts[d].split('/')]
+            seen_en[d].add(' / '.join(parts) if all(parts) else '')
+    districts_en = [next(iter(s)) if len(s) == 1 else '' for s in seen_en]
+    meta['districtNames'] = {'source': 'CityMETER production base info (district names in English), as the demo family publishes them (data/area-index.json)',
+                             'sha256': sha256_file(a.areas), 'labels': len(districts), 'withEnglish': sum(1 for e in districts_en if e)}
     data = {'schema': SCHEMA, 'meta': meta, 'groups': [{k: g[k] for k in ('id', 'th', 'short', 'en', 'shortEn', 'series')} for g in groups],
-            'provinces': provinces, 'districts': districts, 'agencies': agencies, 'parents': parents, 'urls': urls,
+            'provinces': provinces, 'districts': districts, 'districtsEn': districts_en, 'agencies': agencies, 'parents': parents, 'urls': urls,
             # the site of each link that is not published, by listing (empty when every link is): the page names it and says why
             'sourceSites': source_sites, 'cols': cols}
     frames = {'type': 'FeatureCollection',
@@ -654,6 +682,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--master', required=True)
     ap.add_argument('--frames', required=True, help="the family's data/provinces.geojson (CityMETER · Commercial District)")
+    ap.add_argument('--areas', required=True, help="the family's data/area-index.json (district names in English)")
     ap.add_argument('--read-on', required=True, help='the day the master was exported (YYYY-MM-DD)')
     ap.add_argument('--master-sha256', default='', help='stop unless the export has this SHA-256 (the receipt)')
     ap.add_argument('--out', default=str(ROOT / 'data'))

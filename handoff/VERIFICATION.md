@@ -1,6 +1,16 @@
-# Verification record — release 0.1.1 (2026-12-25)
+# Verification record — release 0.1.2 (2026-12-25)
 
-**Release 0.1.1 (2026-12-25, cache tag `20261225-r2`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 231 pass, 0 fail. The data files are those of release 0.1.0; everything below was recorded for that release unless it says otherwise.
+**Release 0.1.2 (2026-12-25, cache tag `20261225-r3`):** the count the register makes went from 31 to 81 listings, and the reference points from 12 to 57.
+
+- `npm test`: 232 pass, 0 fail. `check-new-demo.mjs` of the demo hub: all 11 checks pass (87 of 250 files).
+- Data: `scripts/build-data.py --check` rebuilds the files of `data/` from the export (SHA-256 `890ba6b6b708baf3f03ad39d449dc2411181fb072df55e7bcc3437d042d68aee`, read 2026-12-25) and finds them equal, byte for byte. 81 listings pass in the register's columns and in its own count view; the other 2,146 are the listings of its decision table.
+- The 45 points added on 2026-12-25 were compared with the list they were written from (nine columns, no difference). Each lies inside the OpenStreetMap area that carries the park's name. 43 lie inside the district the listing states; Benchasiri lies 15 m from the line of its district, and Nawamin Phirom stands in Bang Kapi where its source says Bueng Kum.
+- Rendered on 2026-12-25 in headless Chrome without the basemap (its hosts cannot be reached from the build machine): Thailand and Bangkok in Thai at 1440 × 900, the listing of Lumphini Park, and Bangkok in English at 393 × 740. No console error, no failed request, no sideways scroll, no untranslated string; 52 pins in Bangkok. The English page reads a district by its English name (739 of 740 labels; เวียงเก่า has none in the family's area index).
+- Not checked: the live page of this release, and the points among real streets.
+
+**Release 0.1.1 (2026-12-25, cache tag `20261225-r2`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 231 pass, 0 fail. The data files are those of release 0.1.0.
+
+Everything below was recorded for release 0.1.0 unless it says otherwise.
 
 ## Automated
 

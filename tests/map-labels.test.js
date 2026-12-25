@@ -57,7 +57,7 @@ test('no search, status, reason or group leaves a zero label', () => {
   const {data} = load();
   const filters = [{search: 'zzzz-nothing'}, {cohort: 'counted'}, {cohort: 'review'}, ...data.reasons.map(x => ({reason: x.id})), ...data.groups.map(g => ({group: g.id}))];
   for (const f of filters) assert.ok(labelPool(model(f).m.areas).every(a => a.value > 0), JSON.stringify(f));
-  assert.equal(labelPool(model({cohort: 'counted'}).m.areas).length, 9, 'the nine provinces with a listing that passes');
+  assert.equal(labelPool(model({cohort: 'counted'}).m.areas).length, 12, 'the twelve provinces with a listing that passes');
 });
 
 test('the page draws its labels from that pool, with the selected province', () => {

@@ -305,6 +305,8 @@ export default {
     [/^ทะเบียนวิจัยสวนสาธารณะของ CityMETER แสดงครบ ([\d,]+) รายการ โดย ([\d,]+) รายการผ่านเกณฑ์นับของทะเบียน ที่เหลือรอตรวจหรือไม่นับเพิ่ม พร้อมเหตุผล$/,
       "CityMETER's research register of public parks, shown in full: $1 listings, of which $2 pass the register's count rule and the rest wait for a check or are not added, each with its reason"],
     [/^(.+) — (แผนที่ 3 มิติ.+)$/, (m, t) => { const a = t.part(m[1]), b = t.part(m[2]); return a && b ? `${a} — ${b}` : null; }],
+    // The days between which the register checked its rows (js/panel.js#thaiDateRange): “13 พ.ย. – 25 ธ.ค. 2569”
+    [/^\d{1,2} [^ ]+(?: \d{4})? – \d{1,2} [^ ]+ \d{4}$/, (m, t) => t.date(m[0])],
     // Counts and units
     [re(`${N} ${U}`), (m, t) => unitOf(t, m[1])],
     [re(`${N} ${U} กดเพื่อดูจังหวัด`), (m, t) => `${unitOf(t, m[1])}, select to view the province`],
@@ -378,6 +380,7 @@ export default {
     [re(`อ่านทะเบียน ${DAY}`), (m, t) => `register read ${t.date(m[1])}`],
     [re(`พิกัดตามแหล่ง ${DAY}`), (m, t) => `source coordinates, data of ${t.date(m[1])}`],
     [re(`จุดอ้างอิง OpenStreetMap ${DAY}`), (m, t) => `OpenStreetMap reference points, ${t.date(m[1])}`],
+    [/^จุดอ้างอิง OpenStreetMap (\d{1,2} [^ ]+(?: \d{4})? – \d{1,2} [^ ]+ \d{4})$/, (m, t) => `OpenStreetMap reference points, ${t.date(m[1])}`],
     [re('จุดอ้างอิง OpenStreetMap'), 'OpenStreetMap reference points'],
   ],
 };

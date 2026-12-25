@@ -50,7 +50,12 @@ test('the file keeps every row of the export; the count rule is the master’s o
   assert.equal(report.masterExportSha256, meta.master.exportSha256);
   assert.equal(meta.master.url, undefined, 'the master is named by title, tab, date and hash, never by a link');
   for (const k of ['title', 'tab', 'exportSha256', 'exportedOn', 'rows']) assert.ok(meta.master[k], k);
-  assert.match(meta.checkedOn, /^\d{4}-\d{2}-\d{2}$/);
+  // The register checks its rows in rounds: every row keeps its own day, and the days add up to every row.
+  for (const k of ['checkedOn', 'checkedFrom']) assert.match(meta[k], /^\d{4}-\d{2}-\d{2}$/, k);
+  assert.deepEqual([meta.checkedDays[0].day, meta.checkedDays.at(-1).day], [meta.checkedFrom, meta.checkedOn]);
+  assert.deepEqual(meta.checkedDays.map(x => x.day), [...new Set(meta.checkedDays.map(x => x.day))].sort());
+  for (const {day, rows} of meta.checkedDays) assert.equal(data.rows.filter(r => r.checkedOn === day).length, rows, day);
+  assert.equal(meta.checkedDays.reduce((s, x) => s + x.rows, 0), meta.records);
   assert.match(meta.master.exportedOn, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(meta.registryId, config.registryId);
   assert.equal(meta.productId, config.productId);
@@ -69,11 +74,20 @@ test('the file keeps every row of the export; the count rule is the master’s o
   assert.equal(meta.countRule.th, config.countRuleTh);
 });
 
+test('districts: the label the source declares, with the family’s English name of that district; one label has none', () => {
+  const {raw, data} = load();
+  assert.equal(raw.districtsEn.length, raw.districts.length);
+  assert.deepEqual(raw.districts.filter((d, i) => !raw.districtsEn[i]), ['เวียงเก่า'], 'the family’s area index does not hold this district');
+  assert.ok(raw.districtsEn.every(d => !/[\u0E00-\u0E7F]/.test(d)));
+  assert.equal(data.rows.find(r => r.province === 'BKK' && r.district === 'จตุจักร').districtEn, 'Chatuchak');
+  assert.equal(raw.meta.districtNames.withEnglish, 739);
+});
+
 test('every row: a known group, a province of the frames, words for each code, and nothing the rights gate keeps out', () => {
   const {raw, data} = load();
   const groupIds = new Set(data.groups.map(g => g.id));
   const published = new Set(['id', 'name', 'nameEn', 'index', 'group', 'groupId', 'series', 'cohort', 'review', 'reasons', 'role', 'total', 'related', 'parentName', 'access', 'operating',
-    'province', 'area', 'district', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'opened', 'sources', 'sourceSites', 'haystack']);
+    'province', 'area', 'district', 'districtEn', 'agency', 'longitude', 'latitude', 'point', 'pointRef', 'pointReadOn', 'opened', 'checkedOn', 'sources', 'sourceSites', 'haystack']);
   for (const r of data.rows) {
     assert.match(r.id, /^PRK-[A-Z]+-[0-9a-z]+$/, `${r.id}: the master's record id`);
     assert.ok(r.name, `${r.id} has a name`);
@@ -105,7 +119,7 @@ test('every row: a known group, a province of the frames, words for each code, a
     assert.equal(r.role.id, 'main', `${r.id}: a main-park candidate`);
   }
   // The file itself: no column the builder's declaration does not publish, and the master's working columns named as left out.
-  assert.deepEqual(Object.keys(raw.cols).sort(), ['access', 'agency', 'cohort', 'district', 'group', 'key', 'lat', 'lon', 'name', 'nameEn', 'opened', 'operating', 'parentName', 'province', 'pt', 'ptRef',
+  assert.deepEqual(Object.keys(raw.cols).sort(), ['access', 'agency', 'checked', 'cohort', 'district', 'group', 'key', 'lat', 'lon', 'name', 'nameEn', 'opened', 'operating', 'parentName', 'province', 'pt', 'ptRead', 'ptRef',
     'reasons', 'related', 'review', 'role', 'src']);
   for (const col of ['raw_area_text', 'raw_area_unit', 'evidence_note', 'review_flags', 'point_written_by', 'point_method_note', 'agency_role_source', 'release_status']) assert.ok(raw.meta.excludedFields.includes(col), `${col} is named as left out`);
   assert.ok(!JSON.stringify(raw.cols).includes('unverified'), 'no raw area value or unit is published');
@@ -197,7 +211,12 @@ test('points: two kinds, never mixed — the master’s selected reference point
   }
   for (const r of data.rows.filter(x => !hasPoint(x))) { assert.equal(r.point, ''); assert.equal(r.latitude, null); assert.equal(r.pointRef, ''); assert.equal(pointWord(r), 'ไม่มีหมุด'); }
   assert.ok(SOURCE_BOX_M > PARK_BOX_M);
-  assert.match(p.reference.readOn, /^\d{4}-\d{2}-\d{2}$/);
+  for (const k of ['readOn', 'readFrom']) assert.match(p.reference[k], /^\d{4}-\d{2}-\d{2}$/, k);
+  // The points were read in rounds: every reference point keeps its own day, and the rounds add up to all of them.
+  assert.deepEqual([p.reference.readDays[0].day, p.reference.readDays.at(-1).day], [p.reference.readFrom, p.reference.readOn]);
+  for (const {day, rows} of p.reference.readDays) assert.equal(ref.filter(r => r.pointReadOn === day).length, rows, day);
+  assert.equal(p.reference.readDays.reduce((s, x) => s + x.rows, 0), ref.length);
+  assert.ok(data.rows.every(r => Boolean(r.pointReadOn) === (r.point === 'reference')), 'only a reference point has a reading day');
   assert.match(p.source.snapshot, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(p.reference.credit.url, 'https://www.openstreetmap.org/copyright');
 });
@@ -210,7 +229,8 @@ test('points left out are named with the reason: outside the province, held by t
   for (const id of ids) assert.equal(hasPoint(byId.get(id)), false, `${id}: no point in the file`);
   assert.equal(ids.length + left.notCollected, raw.meta.points.none, 'every listing without a point is accounted for');
   for (const x of left.outsideProvince) assert.ok(x.metresOutside > config.point.borderToleranceM, `${x.id}: beyond the tolerance`);
-  assert.ok(left.heldByMaster.length >= 1, 'the master’s own point log holds a point: it is not drawn');
+  // A point the master's log holds is not drawn; a listing's newest log row counts, so a reference point chosen later ends the hold.
+  assert.ok(left.heldByMaster.every(id => !hasPoint(byId.get(id))), 'a point the master’s log holds is not drawn');
   assert.equal(config.point.borderToleranceM, 2000);
 });
 
