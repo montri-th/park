@@ -176,7 +176,7 @@ export default {
     'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › เขต/อำเภอ › แขวง/ตำบล': 'Area path: Thailand › Province › District › Subdistrict',
     'ขนาด': 'Size',
     'ทุกขนาด': 'All sizes',
-    'ตามแผนที่': 'On the map',
+    'มีในสวน': 'In the park',
     'ไม่กรอง': 'No filter',
     'ค้นหาสวน รหัส ประเภท หน่วยงาน หรือพื้นที่': 'Search parks, record IDs, types, agencies or areas',
     'ค้นหาสวน รหัส หรือพื้นที่': 'Search parks, IDs or areas',

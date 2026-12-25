@@ -366,6 +366,7 @@ def build(a):
     head25, outline_rows = table(wb, tabs['outlines'])
     head26, map_rows = table(wb, tabs['mapParks'])
     _, method_rows = table(wb, tabs['osmMethod'])
+    head28, official_rows = table(wb, tabs['official'])
     policy = {text(r.get('key')): text(r.get('value')) for r in policy_rows}
     method = {text(r.get('key')): r.get('value') for r in method_rows}
 
@@ -745,7 +746,7 @@ def build(a):
     # A name must never read as one of the page's own labels: the English page translates the labels and leaves the
     # names as their sources write them (js/lang.js), so a name equal to a label would be translated as a word.
     words = {g[k] for g in groups for k in ('th', 'short')} | {x['th'] for x in cfg['review']['reasons'] + cfg['access']['values'] + cfg['operating']['values'] + at['values'] + pt['kinds']
-                                                                     + cfg['size']['classes'] + cfg['size']['bases'] + cfg['programme']['values'] + cfg['programme']['statuses'] + cfg['grounds']['inside'] + cfg['mapParks']['kinds']}
+                                                                     + cfg['size']['classes'] + cfg['size']['bases'] + cfg['programme']['values'] + cfg['programme']['statuses'] + cfg['grounds']['inside'] + cfg['mapParks']['kinds'] + cfg['official']['things']}
     clash = sorted({name for name in cols['name'] + parents if name in words})
     if clash:
         sys.exit(f'A park is named exactly as a label of the page: {clash} (change the label in scripts/dataset.json)')
@@ -944,6 +945,87 @@ def build(a):
         drawn['grounds' if i in usable_rows else 'circle' if has_size and has_point else 'sizeWithoutSelectedPoint' if has_size else 'pointOnly' if cols['pt'][i] else 'none'] += 1
     known_size = sum(1 for i in range(n) if cols['size'][i] is not None or i in usable_rows)
 
+    # ---- what the city's own page states about a park: only words the configuration has a reading for -----------------
+    of_, oc = cfg['official'], cfg['official']['columns']
+    for col in oc.values():
+        if col not in head28:
+            sys.exit(f"{tabs['official']}: the master has no column {col!r}")
+    basis_at = [b['id'] for b in sz['bases']].index(of_['basis'])
+    on_list = {cols['key'][i] for i in range(n) if cols['sizeBasis'][i] == basis_at}
+    thing_at = {x['key']: i for i, x in enumerate(of_['things'])}
+    type_of = {v: k for k, v in of_['types'].items()}
+    facts, official_days, official_counts, seen_facts = {}, Counter(), Counter(), set()
+    for o in official_rows:
+        rid, kind, said_text, key = text(o.get(oc['id'])), type_of.get(text(o.get(oc['type']))), one_line(o.get(oc['text'])), text(o.get(oc['key']))
+        what = f"{tabs['official']} {rid} {key}"
+        if rid not in on_list or one_line(o.get(oc['name'])) != one_line(rows[position[rid]].get('name_th')):
+            sys.exit(f"{what}: not a park of the city's list, or another name")
+        if kind is None or (rid, key) in seen_facts:
+            sys.exit(f'{what}: no reading for its type, or the same fact twice')
+        seen_facts.add((rid, key))
+        f = facts.setdefault(rid, {'has': [], 'detail': [], 'hours': None, 'fee': None, 'opened': None, 'url': None, 'none': False})
+        read_on = day(o.get(oc['day']))
+        if not read_on:
+            sys.exit(f'{what}: no day of reading')
+        official_days[read_on] += 1
+        if kind == 'size':
+            continue
+        links, withheld = public_urls(o.get(oc['url']))
+        host = re.match(r'^https://([^/]+)/', links[0]).group(1) if len(links) == 1 and not withheld else ''
+        if host != of_['host'] and not host.endswith('.' + of_['host']):
+            sys.exit(f"{what}: its page is not one of {of_['host']}")
+        if f['url'] is not None and f['url'] != links[0]:
+            sys.exit(f'{what}: two pages for one park')
+        f['url'] = links[0]
+        if kind == 'none':
+            f['none'] = True; official_counts['none'] += 1
+            continue
+        if text(o.get(oc['states'])) != 'stated':
+            sys.exit(f'{what}: not stated by the page')
+        if one_line(o.get(oc['note'])) in of_['designNotes']:
+            official_counts['designOnly'] += 1          # what a design meant to hold is not what the park has
+            continue
+        if kind == 'facility':
+            reading = of_['readings'].get(key, {}).get(said_text)
+            if reading is None:
+                sys.exit(f'{what}: {said_text!r} has no reading (scripts/dataset.json official.readings)')
+            at_ = thing_at[f"{key}:{reading['thing']}" if 'thing' in reading else key]
+            f['has'].append(at_); f['detail'].append({'th': reading['th'], 'en': reading['en']} if 'th' in reading else None)
+            official_counts['facility'] += 1
+        elif kind == 'hours':
+            m = re.fullmatch(r'(ทุกวัน )?(\d{2})\.(\d{2}) ?- ?(\d{2})\.(\d{2}) น\.?( ทุกวัน)?', said_text)
+            if said_text != 'เปิด 24 ชั่วโมง' and not m:
+                sys.exit(f'{what}: {said_text!r} has no reading')
+            f['hours'] = ['24/7', 1] if not m else [f'{m[2]}:{m[3]}-{m[4]}:{m[5]}', 1 if m[1] or m[6] else 0]
+            official_counts['hours'] += 1
+        elif kind == 'fee':
+            if said_text not in of_['fees']:
+                sys.exit(f'{what}: {said_text!r} has no reading (scripts/dataset.json official.fees)')
+            f['fee'] = list(of_['fees']).index(said_text); official_counts['fee'] += 1
+        elif kind == 'opened':
+            m = re.search(r'(\d{1,2}) (\S+) (25\d{2})$', said_text)
+            months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
+            if not m or m[2] not in months:
+                sys.exit(f'{what}: {said_text!r} is not a day')
+            f['opened'] = f'{int(m[3]) - 543}-{months.index(m[2]) + 1:02d}-{int(m[1]):02d}'; official_counts['opened'] += 1
+    if set(facts) != on_list:
+        sys.exit(f"{tabs['official']}: {len(facts)} parks, the city's list holds {len(on_list)}")
+    off = {k: [] for k in ('row', 'has', 'detail', 'hours', 'fee', 'opened', 'url')}
+    for rid in sorted(facts, key=lambda k: position[k]):
+        f = facts[rid]
+        if f['none'] and f['has']:
+            sys.exit(f"{tabs['official']} {rid}: facts, and a row that says none was found")
+        order_ = sorted(range(len(f['has'])), key=lambda i: f['has'][i])
+        off['row'].append(position[rid]); off['has'].append([f['has'][i] for i in order_])
+        off['detail'].append([f['detail'][i] for i in order_] if any(f['detail']) else None)
+        for k in ('hours', 'fee', 'opened'):
+            off[k].append(f[k])
+        off['url'].append(index(f['url'], urls, url_ix) if f['url'] else -1)
+    if len(official_days) != 1:
+        sys.exit(f"{tabs['official']}: read on more than one day {dict(official_days)}: the page says one")
+    thing_rows = Counter(i for has in off['has'] for i in has)
+    described_parks = sum(1 for i in range(len(off['row'])) if off['has'][i] or off['hours'][i] or off['fee'][i] is not None)
+
     # ---- an optional second reading of the same extract: every value of the tabs against the pack that made them ----
     pack_checked = None
     if a.pack:
@@ -1017,6 +1099,11 @@ def build(a):
                     'stated': [{'id': 'hours', 'rows': stated_counts['hours']}] + [{'id': x['id'], 'values': x['values'], 'rows': stated_counts[x['id']], 'inSheet': x in stated_columns} for x in g['stated']],
                     'limits': {'th': g['method']['limits']['th'], 'en': g['method']['limits']['en']},
                     'drawn': {k: drawn[k] for k in ('grounds', 'circle', 'sizeWithoutSelectedPoint', 'pointOnly', 'none')}},
+        # What Bangkok's own page states about a park of its main and secondary list (never what it leaves out).
+        'official': {'source': 'กรุงเทพมหานคร', 'readOn': next(iter(official_days)), 'parks': len(off['row']), 'described': described_parks,
+                     'things': [{'id': x['id'], 'th': x['th'], 'en': x['en'], 'rows': thing_rows[i]} for i, x in enumerate(of_['things'])],
+                     'filters': of_['filters'], 'fees': list(of_['fees'].values()),
+                     'rows': {k: official_counts[k] for k in ('facility', 'hours', 'fee', 'opened', 'none', 'designOnly')}},
         # The parks on the map that the register does not list: never a listing, never in a count of the register.
         'mapParks': {'n': map_counts['all'], 'named': map_counts['named'], 'rule': {'th': mp['rule']['th'], 'en': mp['rule']['en']},
                      'kinds': mp['kinds'], 'byProvince': {code: len(map_by_province[code]['osm']) for code in sorted(map_by_province, key=lambda c: order[c])}},
@@ -1051,7 +1138,10 @@ def build(a):
             # the listings the master's outlines tab names, by their position in `cols`: the class of the match, and for
             # the classes the master marks for use the OpenStreetMap element, its size, what the map holds inside it
             # ([index of the thing, count, …]) and what the map states (null = the map does not say)
-            'grounds': gr}
+            'grounds': gr,
+            # what the city's own page states about a park of its list, by position in `cols`: the things it names (index into
+            # meta.official.things) with a detail where it gives one, hours [span, every day], fee, opening day, the page
+            'official': off}
     # One file per province for the rings (and the parks on the map that the register does not list), each with its note.
     note = {'schema': GROUNDS_SCHEMA, 'source': 'OpenStreetMap', 'credit': g['credit']['text'], 'license': g['credit']['license'], 'licenseUrl': g['credit']['url'], 'extract': extract}
     grounds_files = {}
@@ -1068,7 +1158,7 @@ def build(a):
     build_report = {
         'schema': 'citymeter-park-build/3', 'readOn': a.read_on, 'masterExportSha256': master_sha, 'masterTitle': cfg['masterTitle'],
         'tabs': {tabs['parks']: n, tabs['countView']: len(view), tabs['decisions']: len(decisions), tabs['review']: len(review_rows), tabs['pointLog']: len(point_log),
-                 tabs['outlines']: len(outline_rows), tabs['mapParks']: len(map_rows), tabs['osmMethod']: len(method_rows)},
+                 tabs['outlines']: len(outline_rows), tabs['mapParks']: len(map_rows), tabs['osmMethod']: len(method_rows), tabs['official']: len(official_rows)},
         'framesSha256': frames_sha, 'groundsSha256': grounds_sha, 'osmExtract': extract,
         'counts': {'rows': n, 'shownByDefault': n, 'withoutProvince': len(unplaced), 'counted': counted_n, 'review': n - counted_n,
                    'inAreaTotals': in_totals, 'notInAreaTotals': n - in_totals, 'byRole': {k: role_counts[k] for k in role_ids},
@@ -1093,6 +1183,8 @@ def build(a):
                    'drawn': {k: drawn[k] for k in ('grounds', 'circle', 'sizeWithoutSelectedPoint', 'pointOnly', 'none')},
                    'mapParks': {'rows': map_counts['all'], 'named': map_counts['named'], 'withInside': map_counts['withInside'], 'withHours': map_counts['withHours'],
                                 'provinces': len(map_by_province), 'namesNotPublished': len(names_withheld)},
+                   'official': {'parks': len(off['row']), 'described': described_parks, **{k: official_counts[k] for k in ('facility', 'hours', 'fee', 'opened', 'none', 'designOnly')},
+                                'things': {x['id']: thing_rows[i] for i, x in enumerate(of_['things'])}},
                    'opened': report['opened'], 'withEnglishName': sum(1 for x in cols['nameEn'] if x),
                    'withDistrictLabel': sum(1 for x in cols['district'] if x >= 0), 'withAgencyLabel': sum(1 for x in cols['agency'] if x >= 0)},
         'checks': {'countRuleByColumnsEqualsCountView': True, 'decisionTableSplitsTheSame': not absent,

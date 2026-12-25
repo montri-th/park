@@ -27,6 +27,7 @@ import {areaWord} from './areas.js';
 import {cueMarkup} from './cues.js';
 import {actionBar} from './ask.js';
 import {esc, num, pct, nw, pic, heading, thaiDate, dayText} from './html.js';
+import {offerSection, citySource} from './offer.js';
 import {firstPicture, sizeSection, unknownNote, parkShapeSection, parkQualitySection, sizeChip, programmeChip, groundsSource, peopleSource} from './facts-panel.js';
 
 export {esc, num, pct, heading, thaiDate};
@@ -102,7 +103,7 @@ export const statusLine = r => statusParts(r).join(' · ');
  * the source part when the view shows them; the date part says when the register checked its evidence (`checked`: the
  * day of the one listing on view; otherwise the first and the last day of its rounds) and when its export was read.
  */
-export function provenance(ctx = {}, boundary = '', {points = false, official = false, unverified = false, trend = '', checked = '', pointRead = '', grounds = false, people = ''} = {}) {
+export function provenance(ctx = {}, boundary = '', {points = false, official = false, unverified = false, trend = '', checked = '', pointRead = '', grounds = false, city = false, people = ''} = {}) {
   const meta = ctx.meta || {};
   const sources = ['ทะเบียนวิจัย CityMETER Park', 'data.go.th · กทม. · หน่วยงานที่ดูแลสวน',
     points ? `จุดอ้างอิง OpenStreetMap ${pointRead ? thaiDate(pointRead) : thaiDateRange(meta.points?.reference?.readFrom || '', meta.points?.reference?.readOn || '')}`.trim() : '',
@@ -110,6 +111,8 @@ export function provenance(ctx = {}, boundary = '', {points = false, official = 
     unverified ? `พิกัดตามแหล่ง ${thaiDate(meta.points?.source?.snapshot || '')}`.trim() : '',
     // Outlines, what the map holds inside them and the parks on the map beside the register: the day of the map data.
     grounds ? groundsSource(meta) : '',
+    // What a park has by Bangkok's own page: the day it was read.
+    city ? citySource(meta) : '',
     // The people a known size is divided by: the month of the civil register's figure.
     people ? peopleSource(people) : '',
     // Children aged 0–14 in the area: Administrative Area's files name their source and the day they were read.
@@ -283,8 +286,8 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
   const mix = overview.listed ? `<section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภท')}<span class="hint">${esc(unit.one)}</span></div>${groupBars(overview.mix.byGroup, unit)}</section>` : '';
   const picture = ctx.picture || {};
   const size = overview.listed ? sizeSection(picture.size, ctx.meta?.size?.classes, {where: picture.where}) : '';
-  return `${unknownNote(ctx.unknown)}${aha}${metrics}${size}${reasonSection(overview.reasons)}${ranking}${mix}${trendSection(ctx)}${actionBar({kind: 'overview'})}${provenance(ctx, `ประเทศไทย · ${num(ctx.index?.areas?.length || 77)} จังหวัด`, {points: overview.reference > 0, official: overview.official > 0, unverified: overview.unverified > 0, trend: trendOf(ctx),
-    grounds: Boolean(picture.size?.outline || picture.mapParks != null), people: picture.capacity ? picture.capacity.month : ''})}`;
+  return `${unknownNote(ctx.unknown)}${aha}${metrics}${size}${offerSection(picture.offer)}${reasonSection(overview.reasons)}${ranking}${mix}${trendSection(ctx)}${actionBar({kind: 'overview'})}${provenance(ctx, `ประเทศไทย · ${num(ctx.index?.areas?.length || 77)} จังหวัด`, {points: overview.reference > 0, official: overview.official > 0, unverified: overview.unverified > 0, trend: trendOf(ctx),
+    grounds: Boolean(picture.size?.outline || picture.mapParks != null), city: Boolean(picture.offer?.city), people: picture.capacity ? picture.capacity.month : ''})}`;
 }
 
 /* ---------- Empty selections (EVID-05) ---------- */
@@ -339,13 +342,14 @@ export function renderArea(p, classOf, ctx = {}) {
   // `ctx.levels`: the districts of the province and, where the page has one, the table of ground per person (js/level-panel.js).
   return `${head}    ${ctx.levels || ''}
     ${sizeSection(picture.size, ctx.meta?.size?.classes)}
+    ${offerSection(picture.offer)}
     ${reasonSection(p.reasons)}
     <section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภท')}<span class="hint">${esc(unit.one)}</span></div>${groupBars(p.byGroup, unit)}</section>
     <section class="panel-section"><div class="section-heading">${heading('park', unit.rows)}<span class="hint">${num(p.listed)} ${esc(unit.one)}</span></div>${parkList(p.rows.slice(0, listLimit))}
       ${p.listed > listLimit ? moreButton(p.listed, unit) : ''}${totalsNote(p.count, p.extra)}</section>
     ${trendSection(ctx)}
     ${provenance(ctx, place, {points: p.reference > 0, official: p.official > 0, unverified: p.unverified > 0, trend: trendOf(ctx),
-      grounds: Boolean(picture.size?.outline || picture.mapParks != null), people: picture.capacity ? picture.capacity.month : ''})}`;
+      grounds: Boolean(picture.size?.outline || picture.mapParks != null), city: Boolean(picture.offer?.city), people: picture.capacity ? picture.capacity.month : ''})}`;
 }
 
 /* ---------- A listing ---------- */
@@ -430,7 +434,7 @@ export function renderPark(d, ctx = {}) {
       </details>
     </section>
     ${parts}
-    ${provenance(ctx, place, {points: r.point === 'reference', official: isOfficial, unverified: placed && !verified, checked: r.checkedOn, pointRead: r.pointReadOn, grounds: Boolean(r.grounds)})}`;
+    ${provenance(ctx, place, {points: r.point === 'reference', official: isOfficial, unverified: placed && !verified, checked: r.checkedOn, pointRead: r.pointReadOn, grounds: Boolean(r.grounds), city: Boolean(r.official)})}`;
 }
 
 /* ---------- Active filter chips ---------- */

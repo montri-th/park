@@ -1,7 +1,7 @@
 {
  "schema": "citymeter-park-build/3",
  "readOn": "2026-12-25",
- "masterExportSha256": "90dbe764336af20beeca8bc5a5a9b9a3c45f9fc2f2d0664450a8f867357e0331",
+ "masterExportSha256": "2d8e29bd7122a2016c05b4124c40959a331f4222dc7b04ebe45d6c3e88ca3a58",
  "masterTitle": "CityMETER Park Thailand — Research Master",
  "tabs": {
   "02_PARKS": 2722,
@@ -11,7 +11,8 @@
   "GEOCODE_LOG": 58,
   "25_OSM_OUTLINES": 386,
   "26_OSM_PARKS_NOT_IN_REG": 2879,
-  "27_OSM_METHOD": 27
+  "27_OSM_METHOD": 27,
+  "28_PARK_FACILITIES_OFFICIAL": 425
  },
  "framesSha256": "9f5b57efb0219b7bfe8428f4e32db414e4d2977538010b06e223bd05e6a8ce62",
  "groundsSha256": "e9a0ff14552b2cc4215bd11c9c9bd2ede9611e9fd3f222582ca5ed02a3c741a5",
@@ -350,6 +351,33 @@
    "withHours": 81,
    "provinces": 77,
    "namesNotPublished": 1
+  },
+  "official": {
+   "parks": 106,
+   "described": 59,
+   "facility": 187,
+   "hours": 43,
+   "fee": 40,
+   "opened": 2,
+   "none": 43,
+   "designOnly": 4,
+   "things": {
+    "toilets": 40,
+    "playground": 33,
+    "parking": 32,
+    "pitch": 22,
+    "fitness": 16,
+    "track": 14,
+    "learning": 8,
+    "dogZone": 6,
+    "bikeTrack": 4,
+    "pond": 4,
+    "pool": 1,
+    "seats": 3,
+    "pavilion": 2,
+    "museum": 1,
+    "plaza": 1
+   }
   },
   "opened": 6,
   "withEnglishName": 27,

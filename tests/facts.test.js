@@ -112,8 +112,8 @@ test('a filter that leaves out listings whose fact is not known says how many, w
   assert.match(note, new RegExp(`data-action="filter-size" data-value="${UNKNOWN}"`));
   const thing = data.things.find(x => x.id === 'playground'), has = unknownUnder(data.rows, {has: 'playground'});
   const hasNote = text(unknownNote({...has, thing}));
-  assert.ok(hasNote.includes(`แสดงเฉพาะรายการที่แผนที่มีสนามเด็กเล่นอยู่ในขอบเขต · อีก ${has.has.toLocaleString('en-US')} รายการ แผนที่ยังไม่ได้ลงไว้หรือยังไม่มีขอบเขต ซึ่งไม่ได้แปลว่าไม่มี`), hasNote);
-  assert.ok(text(unknownNote({...has, thing}, 'en')).includes(`for another ${has.has.toLocaleString('en-US')} listings the map has no such mark or no outline yet, which does not mean there is none`));
+  assert.ok(hasNote.includes(`แสดงเฉพาะรายการที่แผนที่หรือหน้าเว็บของ กทม. ระบุว่ามีสนามเด็กเล่น · อีก ${has.has.toLocaleString('en-US')} รายการ ยังไม่มีแหล่งใดระบุ ซึ่งไม่ได้แปลว่าไม่มี`), hasNote);
+  assert.ok(text(unknownNote({...has, thing}, 'en')).includes(`for another ${has.has.toLocaleString('en-US')} listings no source says so yet, which does not mean there is none`));
   assert.equal(unknownNote({size: 0, has: 0}), '');
   assert.equal(unknownNote(null), '');
   assert.equal(unknownNote({has: 12, thing: null}), '', 'no thing named: nothing to say');
@@ -163,7 +163,7 @@ test('a listing: its size with the source, both sizes when they differ by more t
 test('a listing: what the map holds in the park, with the sentence that what the map does not hold is not proof of absence; hours and access only as the map states them, with its day', () => {
   const {data} = load();
   const meta = data.meta;
-  const full = pick(r => r.grounds?.usable && r.grounds.inside.length >= 5 && r.grounds.hours), html = parkQualitySection(full, meta), t = text(html);
+  const full = pick(r => r.grounds?.usable && !r.official && r.grounds.inside.length >= 3 && r.grounds.hours), html = parkQualitySection(full, meta), t = text(html);
   assert.ok(t.startsWith('สิ่งที่มีในสวนตามแผนที่ OpenStreetMap · 24 ธ.ค. 2569'), t.slice(0, 80));
   for (const x of full.grounds.inside) assert.ok(t.includes(`${x.th} ${x.n}`), `${x.th}: its count`);
   assert.ok(t.includes('จำนวนที่แผนที่ลงไว้ในขอบเขตของสวน · สิ่งที่แผนที่ไม่มีไม่ได้แปลว่าไม่มีจริง'));
