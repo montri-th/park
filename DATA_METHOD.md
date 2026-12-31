@@ -240,3 +240,9 @@ python3 -I scripts/build-data.py --master … --frames … --grounds … --read-
 ```
 
 The builder needs `openpyxl`. `--grounds` is the file of rings prepared from the OpenStreetMap extract (a working file, never committed); `--pack` and `--names` are optional cross-checks of the same preparation. Change data in the research sheet only, then export and rebuild; never edit `data/` by hand.
+
+## Names, links and people round a point (release 0.3.3)
+
+- **A name typed.** The list under the search box is made in the browser from the data of this page (`js/find.js`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (`data/market/names.json`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
+- **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
