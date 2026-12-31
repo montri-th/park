@@ -154,7 +154,7 @@ export const SCHEMA = 'citymeter-park/2';
  * Decode data/parks.json into row objects plus dictionaries.
  * `index` is the area index (js/areas.js#buildAreaIndex): every province code a row names must exist there.
  */
-export function decodeDataset(json, index) {
+export function decodeDataset(json, index, only = null) {
   if (json?.schema !== SCHEMA || !json?.cols || !Array.isArray(json.cols.key)) throw new Error('Invalid park dataset');
   const c = json.cols, n = c.key.length, M = json.meta || {};
   const groups = (json.groups || []).map((g, i) => ({...g, index: i, series: g.series || seriesOf(g.id), short: g.short || g.th}));
@@ -189,7 +189,7 @@ export function decodeDataset(json, index) {
   const urls = json.urls || [], districts = json.districts || [], districtsEn = json.districtsEn || [], agencies = json.agencies || [], parents = json.parents || [];
   const rows = [], byIndex = new Map();
   let dropped = 0;
-  for (let i = 0; i < n; i++) {
+  for (const i of only || Array(n).keys()) { // `only`: the rows a part has brought (js/shell/parts.js)
     const province = json.provinces?.[c.province[i]]?.id || '';
     if (!province || !index?.byId.has(province)) { dropped++; continue; }
     const group = groups[c.group[i]] || groups.at(-1);

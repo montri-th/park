@@ -2,8 +2,8 @@
  "$schema": "./handoff.schema.json",
  "schemaVersion": "1.5.0",
  "productId": "citymeter-park",
- "productVersion": "0.3.5",
- "updatedOn": "2026-12-31",
+ "productVersion": "0.3.6",
+ "updatedOn": "2027-01-01",
  "documentType": "implementation-plan",
  "architecture": {
   "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 with openpyxl for the data build",
